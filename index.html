@@ -152,6 +152,8 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}
 .req{color:var(--bad);font-weight:600}
 footer{max-width:640px;margin:0 auto;padding:0 16px;color:var(--muted);font-size:12px}
 footer a{color:inherit}
+.guides{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.guides small{font-size:11px;opacity:.75;margin-left:4px;display:inline-block}
 .theme{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 10px;font-size:14px;cursor:pointer}
 </style>
 </head>
@@ -414,6 +416,9 @@ footer a{color:inherit}
 
 <footer>
   <p><span data-i18n="footer">Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident.</span></p>
+  <p class="guides"><span data-i18n="guide">Kurzanleitung:</span>
+    <a href="kurzanleitung.pdf" target="_blank" rel="noopener">Deutsch <span aria-hidden="true">↗</span><small>PDF</small></a>
+    <a href="quick-guide.pdf" target="_blank" rel="noopener">English <span aria-hidden="true">↗</span><small>PDF</small></a></p>
   <p><a href="impressum.html" data-i18n="imprint">Impressum</a> · <a href="datenschutz.html" data-i18n="privacy">Datenschutz</a></p>
 </footer>
 
@@ -499,7 +504,7 @@ de:{
   tlHintMulti:'Jede Zeile ein TI, ±0 = Intervall des gewählten TI, letzte Zeile: Lücken an Boulder 1 – dort wird niemand aufgerufen. Waagerecht wischen für weitere Intervalle. Grüner Rand: Intervall, das gerade läuft.',
   tlHint:'Untere Reihe: Lücke an Boulder 1 – in diesem Intervall wird an B1 niemand aufgerufen. Grüner Rand: Intervall, das gerade läuft (aus der Startzeit des TI-Intervalls).',
   lgIso:'Sek. Isolation', lgCZ:'Call Zone (nächster Boulder)', lgSlot:'TI-Slot', lgGap:'Lücke B1',
-  footer:'Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident.',
+  footer:'Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident.', guide:'Kurzanleitung:',
   imprint:'Impressum', privacy:'Datenschutz',
   // dynamisch – Lead
   recTitle:'Erholungszeit', holds:n=>`${n} ${pl(n,'Griff','Griffe')} × 1 min`, capped:' → auf 20 min begrenzt',
@@ -579,7 +584,7 @@ en:{
   tlHintMulti:'One row per TI, ±0 = rotation of the selected TI, last row: gaps at boulder 1 – nobody is called there. Swipe sideways for more rotations. Green border: the rotation running right now.',
   tlHint:'Bottom row: gap at boulder 1 – nobody is called to B1 in this rotation. Green border: the rotation running right now (based on the start time of the TI rotation).',
   lgIso:'Secondary isolation', lgCZ:'Call zone (next boulder)', lgSlot:'TI slot', lgGap:'Gap B1',
-  footer:'This calculator is an aid – the decision is made by the Jury President.',
+  footer:'This calculator is an aid – the decision is made by the Jury President.', guide:'Quick guide:',
   imprint:'Impressum', privacy:'Datenschutz',
   recTitle:'Recovery period', holds:n=>`${n} ${pl(n,'hold','holds')} × 1 min`, capped:' → capped at 20 min',
   earliest:'Earliest restart', clock:t=>t, enterTime:'Enter time', insert:'Insert',
