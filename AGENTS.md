@@ -26,7 +26,7 @@ Dazu gehört [TI-Ablauf.md](TI-Ablauf.md): eine Doku, wie ein TI abläuft und wa
 | `TI-Ablauf.md` | Regeln und Ablauf, mit Abschnitt „Geklärte Auslegungsfragen“ |
 | `TI-Procedure.md` | Englische Fassung von `TI-Ablauf.md`. **Beide Dateien immer gemeinsam pflegen** |
 | `impressum.html`, `datenschutz.html` | Rechtliche Seiten, im Footer verlinkt |
-| `kurzanleitung.pdf`, `quick-guide.pdf` | Einseitige Kurzanleitung DE/EN, im Footer verlinkt und offline im Cache. Quelle sind die lokalen Word-Dateien „TI-Rechner Kurzanleitung.docx“ / „TI Calculator Quick Guide.docx“ (gitignored); nach Änderungen mit LibreOffice neu als PDF exportieren |
+| `kurzanleitung.pdf`, `quick-guide.pdf` (+ `.jpg`) | Einseitige Kurzanleitung DE/EN, im Footer verlinkt und offline im Cache. Quelle sind die lokalen Word-Dateien „TI-Rechner Kurzanleitung.docx“ / „TI Calculator Quick Guide.docx“ (gitignored); nach Änderungen mit LibreOffice neu als PDF exportieren |
 | `manifest.webmanifest`, `manifest-en.webmanifest`, `sw.js`, `icons/` | PWA: App auf dem Homescreen (Name DE/EN) und offline nutzbar |
 | `Grundlagen Regelwerk/` | Quell-PDFs, nur lokal |
 
@@ -146,7 +146,7 @@ k = max( p·(N−B) + p ,  2 + p·(B−1) )    p = 2 (Kletter- und Pause-Interva
 - Formatnamen: **„Intervall“** (nicht „Intervall fix“) und **„World Series (Finals)“** (früher „World Series / Classic“, davor „Max-Rotation“)
 - **±-Stepper einheitlich** an allen Zahlenfeldern: Griffe, Starttakt, Startpositionen, Anzahl Boulder, Intervall (0,5er-Schritte), Restzeit (15-s-Schritte). Uhrzeitfelder haben keine Stepper.
 - Vorlagen (nur im Intervall-Format), **benannt wie die World-Climbing-Formate** (Event Regulations Annex C, Tab. 1/3): „Qualifikation – 5 Boulder, 5 min fix“ (bisher DM Quali), „Qualifikation B (Flash) – 2 Kurse à 3 Boulder, 4 min fix“ (bisher DJC Quali; bei World Climbing „Qualification B“, Flash, 4/5 min fix), „Halbfinale – 4 Boulder, 5 min fix“ (bisher DM Semi), „Finale im Intervall – 4 Boulder, 4 min fix“ (bisher DJC Finale; kein World-Climbing-Pendant, dort ist das Finale 4 min max), „Eigene Einstellung“. Interne Schlüssel bleiben `q`, `jq`, `s`, `jf`, `c` (`jq` = 2 Kurse). Für World Series gibt es keine Vorlage, weil immer dasselbe herauskommt.
-- Footer: der Hinweis „Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident“, die Zeile „Kurzanleitung: Deutsch ↗ PDF · English ↗ PDF“ (Stil wie auf comptools.cloud/hilfe.html, neuer Tab; Wunsch des Projektinhabers 22.10.2026), Impressum und Datenschutz. **Kein Link zur TI-Doku** (auf Wunsch entfernt). **Keine Quellenliste.**
+- Footer: der Hinweis „Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident“, die Zeile „Kurzanleitung: Deutsch ↗ PDF · English ↗ PDF“ (Stil wie auf comptools.cloud/hilfe.html; Wunsch des Projektinhabers 22.10.2026). **Die Links öffnen das Fenster `guideDlg`** mit dem Bild der Seite (`kurzanleitung.jpg`/`quick-guide.jpg`, 150 dpi aus dem PDF), „Schließen“ oben und unten, „Antippen zum Vergrößern“ und „PDF herunterladen“. Grund (30.11.2026): In der installierten App (iOS Homescreen) hatte das direkt geöffnete PDF keinen Zurück-Button. Nach Änderungen am PDF das Bild neu erzeugen (`pdftoppm -r 150`), Impressum und Datenschutz. **Kein Link zur TI-Doku** (auf Wunsch entfernt). **Keine Quellenliste.**
 - **Die Funktion „Zusammenfassung kopieren“ wurde auf Wunsch entfernt.**
 - Keine Erklär-Hinweise mit Regelbezug an den Eingabefeldern, z. B. „Szenario 1 im Judge Guide“ oder „daraus ergibt sich die Gutschrift (§8.5)“
 
@@ -174,7 +174,7 @@ k = max( p·(N−B) + p ,  2 + p·(B−1) )    p = 2 (Kletter- und Pause-Interva
 - **CSP** per Meta-Tag in allen drei Seiten: nur eigene Quellen, keine externen Skripte, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. Dazu `referrer: no-referrer`.
 - `b1Start` läuft ohne feste Obergrenze und endet nach spätestens P + (Anzahl Lücken) Schritten. Früher brach die Schleife nach 5000 Schritten ab und lieferte falsch 0.
 - **Takt:** Der 500-ms-Takt aktualisiert nur den sichtbaren Reiter und pausiert bei verstecktem Browser-Tab. Eingaben aktualisieren die Anzeige **immer sofort** (`tickLead()`/`bTick()` direkt, ohne Sichtbarkeitsprüfung).
-- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v28`.
+- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v29`.
 
 ## Impressum / Datenschutz
 

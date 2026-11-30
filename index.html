@@ -153,6 +153,13 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}
 footer{max-width:640px;margin:0 auto;padding:0 16px;color:var(--muted);font-size:12px}
 footer a{color:inherit}
 .guides{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.guidehead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.guidehead h2{margin:0!important}
+.guidehead .btn{flex:0 0 auto;width:auto;padding:8px 14px}
+.guidebody{padding:12px!important;overflow:auto}
+.guidebody img{display:block;width:100%;max-width:none;cursor:zoom-in;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.guidebody img.zoom{width:230%;cursor:zoom-out}
+#guideDlg .foot a.btn{text-align:center;text-decoration:none}
 .guides small{font-size:11px;opacity:.75;margin-left:4px;display:inline-block}
 .theme{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 10px;font-size:14px;cursor:pointer}
 </style>
@@ -414,11 +421,21 @@ footer a{color:inherit}
 </section>
 </main>
 
+<dialog class="sheet" id="guideDlg" aria-labelledby="guideTitle">
+  <div class="guidehead"><h2 id="guideTitle" tabindex="-1" autofocus data-i18n="guideT">Kurzanleitung</h2>
+    <button type="button" class="btn secondary" id="guideX" data-i18n="close">Schließen</button></div>
+  <div class="in guidebody"><div class="hint" data-i18n="guideZoom" style="margin:0 0 8px">Antippen zum Vergrößern.</div><img id="guideImg" alt="" width="1241" height="1754"></div>
+  <div class="foot"><div class="btns">
+    <a class="btn secondary" id="guidePdf" href="kurzanleitung.pdf" download data-i18n="guidePdf">PDF herunterladen</a>
+    <button type="button" class="btn" id="guideClose" data-i18n="close">Schließen</button>
+  </div></div>
+</dialog>
+
 <footer>
   <p><span data-i18n="footer">Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident.</span></p>
   <p class="guides"><span data-i18n="guide">Kurzanleitung:</span>
-    <a href="kurzanleitung.pdf" target="_blank" rel="noopener">Deutsch <span aria-hidden="true">↗</span><small>PDF</small></a>
-    <a href="quick-guide.pdf" target="_blank" rel="noopener">English <span aria-hidden="true">↗</span><small>PDF</small></a></p>
+    <a href="kurzanleitung.pdf" data-guide="kurzanleitung" target="_blank" rel="noopener">Deutsch <span aria-hidden="true">↗</span><small>PDF</small></a>
+    <a href="quick-guide.pdf" data-guide="quick-guide" target="_blank" rel="noopener">English <span aria-hidden="true">↗</span><small>PDF</small></a></p>
   <p><a href="impressum.html" data-i18n="imprint">Impressum</a> · <a href="datenschutz.html" data-i18n="privacy">Datenschutz</a></p>
 </footer>
 
@@ -504,7 +521,7 @@ de:{
   tlHintMulti:'Jede Zeile ein TI, ±0 = Intervall des gewählten TI, letzte Zeile: Lücken an Boulder 1 – dort wird niemand aufgerufen. Waagerecht wischen für weitere Intervalle. Grüner Rand: Intervall, das gerade läuft.',
   tlHint:'Untere Reihe: Lücke an Boulder 1 – in diesem Intervall wird an B1 niemand aufgerufen. Grüner Rand: Intervall, das gerade läuft (aus der Startzeit des TI-Intervalls).',
   lgIso:'Sek. Isolation', lgCZ:'Call Zone (nächster Boulder)', lgSlot:'TI-Slot', lgGap:'Lücke B1',
-  footer:'Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident.', guide:'Kurzanleitung:',
+  footer:'Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident.', guide:'Kurzanleitung:', guideT:'Kurzanleitung', guidePdf:'PDF herunterladen', guideZoom:'Antippen zum Vergrößern.', close:'Schließen',
   imprint:'Impressum', privacy:'Datenschutz',
   // dynamisch – Lead
   recTitle:'Erholungszeit', holds:n=>`${n} ${pl(n,'Griff','Griffe')} × 1 min`, capped:' → auf 20 min begrenzt',
@@ -584,7 +601,7 @@ en:{
   tlHintMulti:'One row per TI, ±0 = rotation of the selected TI, last row: gaps at boulder 1 – nobody is called there. Swipe sideways for more rotations. Green border: the rotation running right now.',
   tlHint:'Bottom row: gap at boulder 1 – nobody is called to B1 in this rotation. Green border: the rotation running right now (based on the start time of the TI rotation).',
   lgIso:'Secondary isolation', lgCZ:'Call zone (next boulder)', lgSlot:'TI slot', lgGap:'Gap B1',
-  footer:'This calculator is an aid – the decision is made by the Jury President.', guide:'Quick guide:',
+  footer:'This calculator is an aid – the decision is made by the Jury President.', guide:'Quick guide:', guideT:'Quick guide', guidePdf:'Download PDF', guideZoom:'Tap to zoom in.', close:'Close',
   imprint:'Impressum', privacy:'Datenschutz',
   recTitle:'Recovery period', holds:n=>`${n} ${pl(n,'hold','holds')} × 1 min`, capped:' → capped at 20 min',
   earliest:'Earliest restart', clock:t=>t, enterTime:'Enter time', insert:'Insert',
@@ -685,6 +702,22 @@ document.querySelectorAll('.timefield').forEach(el=>{
     el.classList.toggle('bad', ms ? msBad(el.value) : (!!el.value && !timeStr(el.value)));
   });
 });
+
+/* ---------- Kurzanleitung ----------
+   Als installierte App (iOS „Zum Home-Bildschirm“) hat ein geöffnetes PDF keinen Zurück-Button.
+   Deshalb zeigt die App die einseitige Anleitung als Bild in einem eigenen Fenster mit „Schließen“. */
+document.querySelectorAll('[data-guide]').forEach(a=>a.addEventListener('click',e=>{
+  const d=$('guideDlg'); if(!d.showModal) return;          // ohne <dialog>-Unterstützung: PDF normal öffnen
+  e.preventDefault();
+  const g=a.dataset.guide, en=g==='quick-guide';
+  $('guideImg').src=g+'.jpg'; $('guideImg').alt=en?'TI Calculator – Quick Guide':'TI-Rechner – Kurzanleitung';
+  $('guideTitle').textContent=en?'Quick guide':'Kurzanleitung';
+  $('guidePdf').href=g+'.pdf';
+  d.showModal(); d.querySelector('.guidebody').scrollTop=0;
+}));
+['guideX','guideClose'].forEach(id=>$(id).onclick=()=>$('guideDlg').close());
+$('guideImg').onclick=()=>$('guideImg').classList.toggle('zoom');   // Antippen = vergrößern / wieder ganze Seite
+$('guideDlg').addEventListener('close',()=>$('guideImg').classList.remove('zoom'));
 
 /* ---------- Theme ---------- */
 const theme = store.get('theme', null);
