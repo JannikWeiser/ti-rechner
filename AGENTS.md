@@ -144,7 +144,7 @@ k = max( p·(N−B) + p ,  2 + p·(B−1) )    p = 2 (Kletter- und Pause-Interva
 - Mobile first (375 px), helles und dunkles Theme (Button oben rechts, gespeichert in `ti.theme`)
 - **Orange Ergebniskästen zeigen nur berechnete Werte.** Keine To-Do-Listen, keine Angaben zur Wertung, keine Paragraphen-Verweise. Der Schiedsrichter kennt die Regeln und soll nicht verwirrt werden.
 - Formatnamen: **„Intervall“** (nicht „Intervall fix“) und **„World Series (Finals)“** (früher „World Series / Classic“, davor „Max-Rotation“)
-- **±-Stepper einheitlich** an allen Zahlenfeldern: Griffe, Starttakt, Startpositionen, Anzahl Boulder, Intervall (0,5er-Schritte), Restzeit (15-s-Schritte). Uhrzeitfelder haben keine Stepper.
+- **±-Stepper einheitlich** an allen Zahlenfeldern: Griffe, Starttakt, Startpositionen, Anzahl Boulder, Intervall (0,5er-Schritte), Restzeit (15-s-Schritte). Uhrzeitfelder haben keine Stepper, sondern das Auswahlfenster (siehe „Uhrzeit-Eingabe“).
 - Vorlagen (nur im Intervall-Format), **benannt wie die World-Climbing-Formate** (Event Regulations Annex C, Tab. 1/3): „Qualifikation – 5 Boulder, 5 min fix“ (bisher DM Quali), „Qualifikation B (Flash) – 2 Kurse à 3 Boulder, 4 min fix“ (bisher DJC Quali; bei World Climbing „Qualification B“, Flash, 4/5 min fix), „Halbfinale – 4 Boulder, 5 min fix“ (bisher DM Semi), „Finale im Intervall – 4 Boulder, 4 min fix“ (bisher DJC Finale; kein World-Climbing-Pendant, dort ist das Finale 4 min max), „Eigene Einstellung“. Interne Schlüssel bleiben `q`, `jq`, `s`, `jf`, `c` (`jq` = 2 Kurse). Für World Series gibt es keine Vorlage, weil immer dasselbe herauskommt.
 - Footer: der Hinweis „Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident“, die Zeile „Kurzanleitung: Deutsch ↗ PDF · English ↗ PDF“ (Stil wie auf comptools.cloud/hilfe.html; Wunsch des Projektinhabers 22.10.2026). **Die Links öffnen das Fenster `guideDlg`** mit dem Bild der Seite (`kurzanleitung.jpg`/`quick-guide.jpg`, 150 dpi aus dem PDF), „Schließen“ oben und unten, „Antippen zum Vergrößern“ und „PDF herunterladen“. Grund (30.11.2026): In der installierten App (iOS Homescreen) hatte das direkt geöffnete PDF keinen Zurück-Button. Nach Änderungen am PDF das Bild neu erzeugen (`pdftoppm -r 150`), Impressum und Datenschutz. **Kein Link zur TI-Doku** (auf Wunsch entfernt). **Keine Quellenliste.**
 - **Die Funktion „Zusammenfassung kopieren“ wurde auf Wunsch entfernt.**
@@ -158,12 +158,16 @@ k = max( p·(N−B) + p ,  2 + p·(B−1) )    p = 2 (Kletter- und Pause-Interva
 
 ## Uhrzeit-Eingabe
 
-- **Kein `<input type="time">`.** iOS-Safari bietet dort keine Sekunden an (`step` wird ignoriert), das wäre für die Startzeit zu ungenau. Stattdessen gibt es Textfelder `.timefield` mit Ziffernblock (`inputmode="numeric"`, Platzhalter `hh:mm:ss`).
-- **Alle Zeitfelder funktionieren gleich** (Wunsch des Projektinhabers, 15.10.2026): nur Ziffern tippen, die Doppelpunkte kommen automatisch. Getippte Trenner (`:` `.` `,`) werden auch verstanden. Beim Verlassen des Felds werden fehlende Teile mit 00 ergänzt.
-  - Uhrzeit `hh:mm:ss` („Uhrzeit des Sturzes“, „Startzeit des TI-Intervalls“): 102330 → 10:23:30, 1023 → 10:23:00, 9:05 → 09:05:00, 7 → 07:00:00 (`fmtClockTyping`, `clockDone`).
-  - Restzeit `m:ss`: 230 → 2:30, 1000 → 10:00, 3 → 3:00, 2:3 → 2:03 (`fmtMSTyping`, `msDone`; 1–2 Ziffern = Minuten, auch in `parseMS`). Die ±15-s-Stepper bleiben.
+- **Eigenes Auswahlfenster wie beim Wecker** (Wunsch des Projektinhabers, 07.12.2026): Antippen eines Zeitfelds öffnet `<dialog class="tp" id="tpDlg">` (Handy: unten angedockt; ab 700 px mittig). Große Anzeige mit Feldern `Std : Min : Sek` (Restzeit `Min : Sek`), darunter Ziffernblock 1–9, „Jetzt“ (nur Uhrzeit), 0, ⌫, dazu „Leeren“, „Abbrechen“, „Übernehmen“. Erst „Übernehmen“ trägt die Zeit ein.
+- **Warum kein System-Picker:** `<input type="time">` bietet auf iOS (Drehräder) **und** Android (Zifferblatt-Dialog) keine Sekunden an (`step` wird ignoriert) und sieht auf jedem System anders aus. Das eigene Fenster ist überall gleich und hat Sekunden.
+- Die Felder `.timefield` sind `readonly` mit `inputmode="none"` (keine Systemtastatur). Klick/Antippen öffnet das Fenster; am Computer öffnet eine Ziffer im Feld das Fenster und wird gleich übernommen, Enter/Leertaste/↓ öffnen es. Im Fenster: Ziffern, ⌫, ← →, `:` `.` `,` (nächstes Feld), Enter (übernehmen), Esc (abbrechen).
+- **Logik** (`tpDigit`): Ziffern füllen das markierte Feld, danach geht es automatisch weiter. Eindeutige erste Ziffern springen sofort: Stunde 3–9 → 03–09, Minute/Sekunde 6–9 → 06–09, Restzeit-Minute 0 und 2–9; Restzeit „1“ + „0“ → 10, „1“ + andere Ziffer → 1:x. Unmögliche Ziffern sind ausgegraut (`tpAllowed`: Stunde 24–29, Restzeit über 10:00). Neu tippen ab dem ersten Feld löscht die alte Zeit; ein Feld der Anzeige antippen ändert nur dieses. Nach dem letzten Feld beginnt eine weitere Ziffer von vorn. Fehlende Teile werden mit 00 ergänzt (eine halbe Ziffer: 1 → 01, Restzeit 2:3 → 2:03). Ohne Stunde ist „Übernehmen“ gesperrt („Stunde fehlt“).
+- Beispiele: 1,0,2,3,3,0 → 10:23:30 · 1,0,2,3 + Übernehmen → 10:23:00 · 9,5 → 09:05:00 · Restzeit 2,3,0 → 2:30 · 1,0,0,0 → 10:00 · 1,3,0 → 1:30.
+- `tpCommit` löst `input`, `blur` und `change` am Feld aus, **aber nur, wenn sich der Wert geändert hat**. Die Rückfrage „Späte Entscheidung?“ hängt an `change` von `bT0` (nicht mehr an `blur`), damit sie nicht beim Öffnen des Fensters oder bei unveränderter Zeit kommt.
+- **Das Fenster steht außerhalb der Reiter-Bereiche** (vor `guideDlg`). In `#lead`/`#boulder` wäre es im jeweils versteckten Reiter unsichtbar.
+- Fallback ohne `<dialog>`-Unterstützung: Das Feld wird normal beschreibbar; dann greifen die alten Tipp-Formatierer (`fmtClockTyping`, `fmtMSTyping`, `clockDone`, `msDone`), die auch weiter für Stepper und programmgesteuerte Werte laufen.
+- Der Lead-Button „Jetzt“ neben dem Feld bleibt (ein Tipp). Die Restzeit-Stepper (±15 s) bleiben.
 - Ungültige Werte werden rot umrandet und nicht verwendet: Uhrzeit wie 25:61:00 (`timeStr` prüft 0–23 / 0–59 / 0–59), Restzeit mit Sekunden ≥ 60 oder über 10 min (`msBad`).
-- Der Formatierungs-Listener wird vor den Berechnungs-Listenern registriert. Zeitfelder haben `class="timefield"`, die Restzeit zusätzlich `data-kind="ms"`.
 
 ## Sicherheit & Robustheit
 
@@ -174,7 +178,7 @@ k = max( p·(N−B) + p ,  2 + p·(B−1) )    p = 2 (Kletter- und Pause-Interva
 - **CSP** per Meta-Tag in allen drei Seiten: nur eigene Quellen, keine externen Skripte, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. Dazu `referrer: no-referrer`.
 - `b1Start` läuft ohne feste Obergrenze und endet nach spätestens P + (Anzahl Lücken) Schritten. Früher brach die Schleife nach 5000 Schritten ab und lieferte falsch 0.
 - **Takt:** Der 500-ms-Takt aktualisiert nur den sichtbaren Reiter und pausiert bei verstecktem Browser-Tab. Eingaben aktualisieren die Anzeige **immer sofort** (`tickLead()`/`bTick()` direkt, ohne Sichtbarkeitsprüfung).
-- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v29`.
+- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v30`.
 
 ## Impressum / Datenschutz
 

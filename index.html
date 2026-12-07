@@ -138,6 +138,29 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}
 .btn.wide{width:100%;flex:1 1 100%}
 .timefield{font-variant-numeric:tabular-nums;letter-spacing:.5px}
 .timefield.bad{outline:2px solid var(--bad);outline-offset:1px}
+.timefield[readonly]{cursor:pointer;caret-color:transparent}
+.tp{border:0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:440px;border-radius:18px 18px 0 0;background:var(--card);color:var(--text)}
+.tp:focus{outline:none}
+.tp::backdrop{background:rgba(0,0,0,.45)}
+@media (min-width:700px){ .tp{margin:auto;border-radius:var(--radius)} }
+.tphead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tphead h3{margin:0;font-size:16px}
+.tphead .linkbtn{padding:4px 0}
+.tpdisp{display:flex;justify-content:center;align-items:flex-start;gap:4px;margin:12px 0 2px;font-variant-numeric:tabular-nums}
+.tpseg{appearance:none;border:2px solid var(--line);background:var(--bg);color:var(--text);border-radius:14px;font-family:inherit;font-size:46px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;padding:10px 6px 6px;min-width:88px;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.tpseg.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.tpseg .ph{color:var(--muted);opacity:.45}
+.tpseg small{font-size:11px;font-weight:600;line-height:1.3;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:.5px}
+.tpcolon{font-size:42px;font-weight:700;line-height:1;padding-top:12px;color:var(--muted)}
+.tphint{text-align:center;min-height:18px;margin:6px 0 0}
+.tphint.err{color:var(--bad);font-weight:600}
+.tpkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+.tpkeys button{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--text);font-family:inherit;font-size:26px;font-weight:600;line-height:1;height:54px;border-radius:12px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.tpkeys button:active:not(:disabled){background:var(--line)}
+.tpkeys button:disabled{opacity:.28;cursor:default}
+.tpkeys .fn{font-size:16px;font-weight:700}
+#tpDel{font-size:22px}
+.tpkeys .blank{visibility:hidden}
 .cdname{text-align:center;font-weight:700;color:var(--muted);margin-top:4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .chip{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:8px 12px;font:600 14px/1.1 inherit;cursor:pointer}
@@ -212,7 +235,7 @@ footer a{color:inherit}
 
     <label for="lRef" data-i18n="lRef">Uhrzeit des Sturzes</label>
     <div class="row" style="grid-template-columns:1fr auto">
-      <input id="lRef" class="timefield" type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="hh:mm:ss">
+      <input id="lRef" class="timefield" type="text" inputmode="none" readonly aria-haspopup="dialog" autocomplete="off" maxlength="8" placeholder="hh:mm:ss">
       <button type="button" class="btn secondary" id="lNow" style="flex:none;padding:12px 14px" data-i18n="now">Jetzt</button>
     </div>
     <div class="hint" data-i18n="lRefHint">Die Erholungszeit läuft ab dem Moment, in dem der Athlet rausfällt.</div>
@@ -340,13 +363,13 @@ footer a{color:inherit}
     <label data-i18n="boulder">Boulder</label>
     <div class="seg" id="bBoulder"></div>
     <label for="bT0"><span data-i18n="t0">Startzeit des TI-Intervalls</span> <span class="req" id="bT0Req" data-i18n="posReq">· Pflicht</span></label>
-    <input id="bT0" class="timefield" type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="hh:mm:ss">
+    <input id="bT0" class="timefield" type="text" inputmode="none" readonly aria-haspopup="dialog" autocomplete="off" maxlength="8" placeholder="hh:mm:ss">
     <div class="hint" data-i18n="t0Hint">Uhrzeit, zu der das Intervall an diesem Boulder begonnen hat.</div>
     <div class="switch hidden" id="bLateWrap"><span data-i18n="lateSw">Späte Entscheidung (Lücke erst ab jetzt)</span><input type="checkbox" id="bLate"></div>
     <label for="bRemain" data-i18n="remain">Restzeit bei Versuchsbeginn</label>
     <div class="stepper">
       <button type="button" data-step="bRemain" data-time="1" data-d="-15" aria-label="weniger">−</button>
-      <input id="bRemain" class="timefield" data-kind="ms" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="m:ss">
+      <input id="bRemain" class="timefield" data-kind="ms" type="text" inputmode="none" readonly aria-haspopup="dialog" autocomplete="off" maxlength="5" placeholder="m:ss">
       <button type="button" data-step="bRemain" data-time="1" data-d="15" aria-label="mehr">+</button>
     </div>
     <div class="hint" data-i18n="remainHint">Restzeit auf der Uhr, als der vom TI betroffene Versuch begonnen hat.</div>
@@ -421,6 +444,13 @@ footer a{color:inherit}
 </section>
 </main>
 
+  <dialog class="tp" id="tpDlg" aria-labelledby="tpTitle" tabindex="-1">
+    <div class="tphead"><h3 id="tpTitle"></h3><button type="button" class="linkbtn" id="tpClear" data-i18n="tpClear">Leeren</button></div>
+    <div class="tpdisp" id="tpDisp"></div>
+    <div class="hint tphint" id="tpHint"></div>
+    <div class="tpkeys" id="tpKeys"></div>
+    <div class="btns"><button type="button" class="btn secondary" id="tpCancel" data-i18n="cancel">Abbrechen</button><button type="button" class="btn" id="tpOk" data-i18n="tpOk">Übernehmen</button></div>
+  </dialog>
 <dialog class="sheet" id="guideDlg" aria-labelledby="guideTitle">
   <div class="guidehead"><h2 id="guideTitle" tabindex="-1" autofocus data-i18n="guideT">Kurzanleitung</h2>
     <button type="button" class="btn secondary" id="guideX" data-i18n="close">Schließen</button></div>
@@ -522,6 +552,7 @@ de:{
   tlHint:'Untere Reihe: Lücke an Boulder 1 – in diesem Intervall wird an B1 niemand aufgerufen. Grüner Rand: Intervall, das gerade läuft (aus der Startzeit des TI-Intervalls).',
   lgIso:'Sek. Isolation', lgCZ:'Call Zone (nächster Boulder)', lgSlot:'TI-Slot', lgGap:'Lücke B1',
   footer:'Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident.', guide:'Kurzanleitung:', guideT:'Kurzanleitung', guidePdf:'PDF herunterladen', guideZoom:'Antippen zum Vergrößern.', close:'Schließen',
+  tpH:'Std', tpM:'Min', tpS:'Sek', tpClear:'Leeren', tpOk:'Übernehmen', tpHint:'Ziffern tippen – springt automatisch weiter.', tpNeedH:'Stunde fehlt', tpBack:'Löschen',
   imprint:'Impressum', privacy:'Datenschutz',
   // dynamisch – Lead
   recTitle:'Erholungszeit', holds:n=>`${n} ${pl(n,'Griff','Griffe')} × 1 min`, capped:' → auf 20 min begrenzt',
@@ -602,6 +633,7 @@ en:{
   tlHint:'Bottom row: gap at boulder 1 – nobody is called to B1 in this rotation. Green border: the rotation running right now (based on the start time of the TI rotation).',
   lgIso:'Secondary isolation', lgCZ:'Call zone (next boulder)', lgSlot:'TI slot', lgGap:'Gap B1',
   footer:'This calculator is an aid – the decision is made by the Jury President.', guide:'Quick guide:', guideT:'Quick guide', guidePdf:'Download PDF', guideZoom:'Tap to zoom in.', close:'Close',
+  tpH:'hr', tpM:'min', tpS:'sec', tpClear:'Clear', tpOk:'Set', tpHint:'Type digits – moves on automatically.', tpNeedH:'Hour missing', tpBack:'Delete',
   imprint:'Impressum', privacy:'Datenschutz',
   recTitle:'Recovery period', holds:n=>`${n} ${pl(n,'hold','holds')} × 1 min`, capped:' → capped at 20 min',
   earliest:'Earliest restart', clock:t=>t, enterTime:'Enter time', insert:'Insert',
@@ -656,7 +688,8 @@ function applyStatic(){
 function setLang(l){ LANG=l; store.set('lang',l); applyStatic(); calcLead(); renderBoulder(); if(lDraft) lRenderForm(); if(bDraft) renderBForm(); }
 
 /* ---------- Uhrzeit-Felder ----------
-   Alle Zeitfelder funktionieren gleich (Ziffernblock, kein <input type="time">, weil iOS dort keine Sekunden anbietet):
+   Eingabe normal über die Uhrzeit-Auswahl (tpDlg, unten). Diese Formatierer greifen für Stepper,
+   programmgesteuerte Werte und als Fallback, falls der Browser kein <dialog> kann:
    Nur Ziffern tippen, die Doppelpunkte kommen automatisch. Getippte Trenner (: . ,) werden auch verstanden.
    Beim Verlassen werden fehlende Sekunden mit :00 ergänzt.
    - Uhrzeit hh:mm:ss: 102330 → 10:23:30, 1023 → 10:23:00, 9:05 → 09:05:00
@@ -700,6 +733,119 @@ document.querySelectorAll('.timefield').forEach(el=>{
     const f=ms ? msDone(el.value) : clockDone(el.value);
     if(f!==el.value){ el.value=f; el.dispatchEvent(new Event('input')); }
     el.classList.toggle('bad', ms ? msBad(el.value) : (!!el.value && !timeStr(el.value)));
+  });
+});
+
+/* ---------- Uhrzeit-Auswahl (wie beim Wecker) ----------
+   Antippen eines Zeitfelds öffnet ein eigenes Fenster mit großer Anzeige (Std : Min : Sek bzw. Min : Sek)
+   und Ziffernblock – auf iPhone, Android und Computer gleich. Systemauswahl (<input type="time">) gibt es
+   nicht: iOS und Android bieten dort keine Sekunden an und sehen völlig unterschiedlich aus.
+   - Ziffern füllen das markierte Feld, danach springt es automatisch weiter.
+   - Eindeutige Ziffern springen sofort: Stunde 3–9 → 03–09, Minute/Sekunde 6–9 → 06–09, Restzeit-Minute 0/2–9.
+   - Unmögliche Ziffern sind ausgegraut (z. B. Stunde 24–29, Restzeit über 10:00).
+   - Ein Feld antippen → nur dieses ändern. Neu tippen ab dem ersten Feld → ganze Zeit neu.
+   - Computer: Ziffern, ⌫, ← →, : oder . (weiter), Enter (übernehmen), Esc (abbrechen); Tippen im Feld öffnet das Fenster. */
+const TP={el:null, ms:false, seg:[], act:0, pend:null, fresh:true};
+const tpN=()=>TP.ms?2:3;
+function tpParts(){ const s=[...TP.seg]; if(TP.pend!==null && TP.act<tpN()) s[TP.act]=TP.ms&&TP.act===0?TP.pend:'0'+TP.pend; return s; }
+function tpValue(s){
+  if(s.every(x=>!x)) return '';
+  if(TP.ms) return String(+(s[0]||0))+':'+(s[1]||'00');
+  return s[0] ? s[0]+':'+(s[1]||'00')+':'+(s[2]||'00') : null;
+}
+function tpAllowed(d){
+  const i=TP.act; if(i>=tpN()) return true;   // alles ausgefüllt: neue Ziffer beginnt von vorn
+  if(TP.ms && i===1 && TP.seg[0]==='10') return d===0;          // Restzeit höchstens 10:00
+  if(!TP.ms && i===0 && TP.pend==='2') return d<=3;             // Stunde höchstens 23
+  return true;
+}
+function tpNext(){ TP.pend=null; TP.act++; }
+function tpDigit(d){
+  if(TP.act>=tpN()){ TP.act=0; TP.pend=null; TP.fresh=true; }
+  if(!tpAllowed(d)) return;
+  if(TP.fresh && TP.act===0 && TP.pend===null) TP.seg=TP.seg.map(()=>'');   // neue Zeit ab dem ersten Feld
+  TP.fresh=false;
+  const i=TP.act, minMS=TP.ms&&i===0;
+  if(TP.pend===null){
+    const lim=minMS?1:(!TP.ms&&i===0?2:5);   // größte erste Ziffer, nach der noch eine zweite kommen kann
+    if(minMS && d===0){ TP.seg[0]='0'; tpNext(); }
+    else if(d>lim){ TP.seg[i]=minMS?String(d):'0'+d; tpNext(); }
+    else { TP.pend=String(d); TP.seg[i]=''; }
+  } else if(minMS){                           // Restzeit „1“: 10 oder 1:x
+    if(d===0){ TP.seg[0]='10'; tpNext(); } else { TP.seg[0]='1'; tpNext(); tpDigit(d); return; }
+  } else { TP.seg[i]=TP.pend+d; tpNext(); }
+  tpRender();
+}
+function tpFlush(){ TP.seg=tpParts(); TP.pend=null; }
+function tpGo(k){ tpFlush(); TP.fresh=false; TP.act=Math.max(0,Math.min(tpN()-1,k)); tpRender(); }
+function tpBack(){
+  TP.fresh=false;
+  if(TP.pend!==null) TP.pend=null;
+  else if(TP.act<tpN() && TP.seg[TP.act]) TP.seg[TP.act]='';
+  else if(TP.act>0){ TP.act--; TP.seg[TP.act]=''; }
+  tpRender();
+}
+function tpRender(){
+  const n=tpN(), labs=TP.ms?['tpM','tpS']:['tpH','tpM','tpS'];
+  $('tpDisp').innerHTML=labs.map((l,i)=>{
+    const v=TP.seg[i], on=i===TP.act;
+    const txt=on&&TP.pend!==null ? esc(TP.pend)+'<span class="ph">–</span>' : v ? esc(v) : '<span class="ph">'+(TP.ms&&i===0?'–':'––')+'</span>';
+    return (i?'<span class="tpcolon">:</span>':'')+'<button type="button" class="tpseg'+(on?' on':'')+'" data-i="'+i+'" aria-label="'+esc(t(l))+'">'+txt+'<small>'+esc(t(l))+'</small></button>';
+  }).join('');
+  $('tpDisp').querySelectorAll('.tpseg').forEach(b=>b.onclick=()=>tpGo(+b.dataset.i));
+  const v=tpValue(tpParts()), ok=v!==null && (TP.ms ? !msBad(v) : (v==='' || !!timeStr(v)));
+  $('tpOk').disabled=!ok;
+  $('tpHint').textContent= v===null ? t('tpNeedH') : t('tpHint');
+  $('tpHint').classList.toggle('err', v===null);
+  $('tpKeys').querySelectorAll('[data-d]').forEach(b=>b.disabled=!tpAllowed(+b.dataset.d));
+}
+(function(){
+  const k=$('tpKeys');
+  k.innerHTML=[1,2,3,4,5,6,7,8,9].map(d=>'<button type="button" data-d="'+d+'">'+d+'</button>').join('')
+    +'<button type="button" class="fn" id="tpNow"></button><button type="button" data-d="0">0</button><button type="button" class="fn" id="tpDel" aria-label="Löschen">⌫</button>';
+  k.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>tpDigit(+b.dataset.d));
+  $('tpDel').onclick=tpBack;
+  $('tpNow').onclick=()=>{ TP.seg=nowClock().split(':'); TP.pend=null; TP.act=3; TP.fresh=false; tpRender(); };
+})();
+function tpOpen(el, key){
+  const d=$('tpDlg'); if(!d.showModal){ el.readOnly=false; el.inputMode='numeric'; return; }   // sehr alter Browser: wie früher tippen
+  TP.el=el; TP.ms=el.dataset.kind==='ms';
+  if(TP.ms){ const m=/^(\d{1,2}):(\d\d)$/.exec(el.value); TP.seg=m && !msBad(el.value) ? [String(+m[1]),m[2]] : ['',''];  }
+  else { const v=timeStr(el.value); TP.seg=v ? (v+':00').split(':').slice(0,3) : ['','','']; }
+  TP.act=0; TP.pend=null; TP.fresh=true;
+  const lab=document.querySelector('label[for="'+el.id+'"]');
+  $('tpTitle').textContent=lab ? (lab.querySelector('[data-i18n]')||lab).textContent : '';
+  $('tpNow').textContent=TP.ms?'':t('now'); $('tpNow').classList.toggle('blank', TP.ms); $('tpNow').disabled=TP.ms;
+  $('tpDel').setAttribute('aria-label', t('tpBack'));
+  tpRender(); d.showModal(); d.focus();
+  if(key!=null) tpKey(key);
+}
+function tpCommit(){
+  const v=tpValue(tpParts()); if($('tpOk').disabled || v===null) return;
+  const el=TP.el; $('tpDlg').close();
+  if(v===el.value) return;                    // nichts geändert → nichts neu auslösen (z. B. „Späte Entscheidung“)
+  el.value=v; el.classList.remove('bad');
+  el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('blur')); el.dispatchEvent(new Event('change'));
+}
+function tpKey(k){
+  if(/^\d$/.test(k)) tpDigit(+k);
+  else if(k==='Backspace'||k==='Delete') tpBack();
+  else if(k==='ArrowLeft') tpGo(TP.act-1);
+  else if(k===':'||k==='.'||k===','||k==='ArrowRight'){ if(TP.act<tpN()) tpGo(TP.act+1); }
+  else if(k==='Enter') tpCommit();
+  else return false;
+  return true;
+}
+$('tpDlg').addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey||e.altKey) return; if(e.target.closest&&e.target.closest('.btns')&&e.key==='Enter') return; if(tpKey(e.key)) e.preventDefault(); });
+$('tpOk').onclick=tpCommit;
+$('tpCancel').onclick=()=>$('tpDlg').close();
+$('tpClear').onclick=()=>{ TP.seg=TP.seg.map(()=>''); TP.act=0; TP.pend=null; TP.fresh=false; tpRender(); };
+document.querySelectorAll('.timefield').forEach(el=>{
+  el.addEventListener('click',()=>tpOpen(el));
+  el.addEventListener('keydown',e=>{
+    if(!el.readOnly || e.metaKey||e.ctrlKey||e.altKey) return;
+    if(/^\d$/.test(e.key)){ e.preventDefault(); tpOpen(el, e.key); }
+    else if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'){ e.preventDefault(); tpOpen(el); }
   });
 });
 
@@ -1278,7 +1424,7 @@ function lateInfo(ti){
   return el>=S.cycle && el<=3*3600 ? {min:Math.floor(el/60), n:Math.floor(el/S.cycle)} : null;
 }
 let bLateAsked='';
-$('bT0').addEventListener('blur',()=>{
+$('bT0').addEventListener('change',()=>{   // nach „Übernehmen“ in der Uhrzeit-Auswahl
   const ti=bF(); if(!ti) return;
   const li=lateInfo(ti), key=ti.no+'|'+ti.t0;
   if(!li || bLateAsked===key || bState.format!=='fix') return;
@@ -1519,7 +1665,7 @@ function bTick(){
 function bShift(d){ bOffset+=d; bTick(); requestWake(); }
 $('bCdMinus').onclick=()=>bShift(-15);
 $('bCdPlus').onclick=()=>bShift(15);
-$('bCdSetT0').onclick=()=>{ if(!bTIs.length) return; openB(bSel); $('bT0').focus(); };
+$('bCdSetT0').onclick=()=>{ if(!bTIs.length) return; openB(bSel); tpOpen($('bT0')); };
 setInterval(()=>{ if(!document.hidden && !$('boulder').classList.contains('hidden')) bTick(); },500);
 
 /* ---------- Init ---------- */
