@@ -26,7 +26,7 @@ Dazu gehört [TI-Ablauf.md](TI-Ablauf.md): eine Doku, wie ein TI abläuft und wa
 | `TI-Ablauf.md` | Regeln und Ablauf, mit Abschnitt „Geklärte Auslegungsfragen“ |
 | `TI-Procedure.md` | Englische Fassung von `TI-Ablauf.md`. **Beide Dateien immer gemeinsam pflegen** |
 | `impressum.html`, `datenschutz.html` | Rechtliche Seiten, im Footer verlinkt |
-| `kurzanleitung.pdf`, `quick-guide.pdf` (+ `.jpg`) | Einseitige Kurzanleitung DE/EN, im Footer verlinkt und offline im Cache. Quelle sind die lokalen Word-Dateien „TI-Rechner Kurzanleitung.docx“ / „TI Calculator Quick Guide.docx“ (gitignored); nach Änderungen mit LibreOffice neu als PDF exportieren |
+| `kurzanleitung.pdf`, `quick-guide.pdf` (+ `.jpg`) | Einseitige Kurzanleitung DE/EN, im Footer verlinkt und offline im Cache. Quelle sind die lokalen Word-Dateien „TI-Rechner Kurzanleitung.docx“ / „TI Calculator Quick Guide.docx“ (gitignored); nach Änderungen mit LibreOffice neu als PDF exportieren. Muss **eine Seite** bleiben (die Tabelle bricht nicht um, sonst rutscht alles auf Seite 2). Abschnitt „Uhrzeiten eingeben“ beschreibt das Auswahlfenster (07.12.2026) |
 | `manifest.webmanifest`, `manifest-en.webmanifest`, `sw.js`, `icons/` | PWA: App auf dem Homescreen (Name DE/EN) und offline nutzbar |
 | `Grundlagen Regelwerk/` | Quell-PDFs, nur lokal |
 
@@ -178,7 +178,7 @@ k = max( p·(N−B) + p ,  2 + p·(B−1) )    p = 2 (Kletter- und Pause-Interva
 - **CSP** per Meta-Tag in allen drei Seiten: nur eigene Quellen, keine externen Skripte, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. Dazu `referrer: no-referrer`.
 - `b1Start` läuft ohne feste Obergrenze und endet nach spätestens P + (Anzahl Lücken) Schritten. Früher brach die Schleife nach 5000 Schritten ab und lieferte falsch 0.
 - **Takt:** Der 500-ms-Takt aktualisiert nur den sichtbaren Reiter und pausiert bei verstecktem Browser-Tab. Eingaben aktualisieren die Anzeige **immer sofort** (`tickLead()`/`bTick()` direkt, ohne Sichtbarkeitsprüfung).
-- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v30`.
+- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v31`.
 
 ## Impressum / Datenschutz
 
