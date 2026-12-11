@@ -212,3 +212,6 @@ The Judge Guide (§5.2) mentions stopping the whole course as an alternative.
 | World Series (Finals) | Return always after the end of the current rotation, as the only athlete |
 | Lead: pace when connected to the Callzone | Instead of the set start interval, the average (median) per athlete measured there for the route applies; it is kept when the TI is saved |
 | Deleted TI whose gap still counts | Sent to the Callzone as “TI: no athlete” |
+| “Delete all TIs” with several devices | Only the TIs visible on this device are deleted. A TI entered on another device at the same time stays (with the gaps it needs) |
+| A device was offline, changed something and was reloaded | When it reconnects, the calculator always asks which state should apply – it never overwrites silently |
+| Gap before the first athlete (start list shifted by the clock) | “before start position 1” |

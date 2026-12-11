@@ -613,6 +613,7 @@ de:{
   czGo:'Verbinden', czOff:'Trennen', czConnecting:'Verbinde … (beim ersten Mal bis zu 1 min)',
   czBadSid:'Session-Link oder 8-stellige ID eingeben.', czNeedPw:'Passwort eingeben.', czWrongPw:'Falsches Passwort.', czNoSession:'Session nicht gefunden – Link prüfen.',
   czOffline:'Callzone nicht erreichbar – wird automatisch wiederholt.',
+  czTooMany:(n,m)=>`${n} Einträge – die Callzone nimmt höchstens ${m} je Runde an. Bitte nicht mehr benötigte TIs löschen.`,
   czSend:'An Callzone senden', czSending:'Wird gesendet …', czUpToDate:'Callzone ✓ aktuell', czPending:n=>`Callzone: ${n} ${pl(n,'Änderung','Änderungen')} nicht gesendet`,
   czLoading:'Callzone: wird geladen …', czAuth:'Callzone: Passwort erneut eingeben (Fußzeile)', czGone:'Callzone: Session nicht gefunden (Server neu gestartet?)', czUnsynced:'Abgleich mit anderen Geräten ausstehend',
   czPosIs:(p,n)=>`Pos ${p} = ${n}`, czMismatch:(b,pb,p)=>`⚠ Bib ${b} steht auf Startposition ${pb}, nicht ${p}`, czNoPos:p=>`⚠ Startposition ${p} steht nicht in der Startliste`,
@@ -622,6 +623,7 @@ de:{
   czConfT:'Welche TIs sollen gelten?', czConfP:(a,b,r)=>`In der Callzone (${r}) gibt es schon ${b} ${pl(b,'TI','TIs')} von anderen Geräten, auf diesem Gerät ${a}. Welcher Stand soll für alle Geräte gelten?`,
   czConfA:'TIs aus der Callzone übernehmen', czConfB:'TIs dieses Geräts verwenden',
   czSwitchUnsynced:'Änderungen dieses Geräts sind noch nicht übertragen. Trotzdem fortfahren?',
+  czRecalc:l=>`Achtung: Gleichzeitig wurde auf einem anderen Gerät ein TI eingetragen, geändert oder gelöscht. Neu berechnet: ${l} – neuen Slot durchgeben!`,
   imprint:'Impressum', privacy:'Datenschutz',
   // dynamisch – Lead
   recTitle:'Erholungszeit', holds:n=>`${n} ${pl(n,'Griff','Griffe')} × 1 min`, capped:' → auf 20 min begrenzt',
@@ -712,6 +714,7 @@ en:{
   czGo:'Connect', czOff:'Disconnect', czConnecting:'Connecting … (up to 1 min the first time)',
   czBadSid:'Enter the session link or the 8-character ID.', czNeedPw:'Enter the password.', czWrongPw:'Wrong password.', czNoSession:'Session not found – check the link.',
   czOffline:'Callzone not reachable – retrying automatically.',
+  czTooMany:(n,m)=>`${n} entries – the Callzone accepts at most ${m} per round. Please delete TIs that are no longer needed.`,
   czSend:'Send to Callzone', czSending:'Sending …', czUpToDate:'Callzone ✓ up to date', czPending:n=>`Callzone: ${n} ${pl(n,'change','changes')} not sent`,
   czLoading:'Callzone: loading …', czAuth:'Callzone: enter the password again (footer)', czGone:'Callzone: session not found (server restarted?)', czUnsynced:'sync with other devices pending',
   czPosIs:(p,n)=>`Pos ${p} = ${n}`, czMismatch:(b,pb,p)=>`⚠ Bib ${b} is at start position ${pb}, not ${p}`, czNoPos:p=>`⚠ Start position ${p} is not in the start list`,
@@ -721,6 +724,7 @@ en:{
   czConfT:'Which TIs should apply?', czConfP:(a,b,r)=>`The Callzone (${r}) already has ${b} ${pl(b,'TI','TIs')} from other devices, this device has ${a}. Which state should apply to all devices?`,
   czConfA:'Use the TIs from the Callzone', czConfB:'Use this device’s TIs',
   czSwitchUnsynced:'Changes on this device have not been transferred yet. Continue anyway?',
+  czRecalc:l=>`Attention: a TI was entered, changed or deleted on another device at the same time. Recalculated: ${l} – communicate the new slot!`,
   imprint:'Impressum', privacy:'Datenschutz',
   recTitle:'Recovery period', holds:n=>`${n} ${pl(n,'hold','holds')} × 1 min`, capped:' → capped at 20 min',
   earliest:'Earliest restart', clock:t=>t, enterTime:'Enter time', insert:'Insert',
@@ -1155,7 +1159,8 @@ $('lDel').onclick=()=>{
 };
 $('lReset').onclick=()=>{
   if(!confirm(t('confirmResetLead'))) return;
-  lRun(()=>{ lTIs=[]; lNext=1; lSel=0; });
+  const known=lTIs.map(o=>o.uid);   // nur die hier sichtbaren TIs (siehe Boulder)
+  lRun(()=>{ lTIs=lTIs.filter(o=>!known.includes(o.uid)); lSel=0; if(!lTIs.length) lNext=1; });
   if(wakeLock){ wakeLock.release(); wakeLock=null; }
 };
 ['lHolds','lRef','lPos','lBib','lRoute'].forEach(id=>$(id).addEventListener('input',()=>{ lReadForm(); lRenderForm(); }));
@@ -1219,7 +1224,9 @@ bTIs.concat(bGhosts).forEach(t=>{ if(t.res && t.res.G!==null && !t.res.reuse && 
 const allSlots=()=>bTIs.concat(bGhosts);
 // Rechen-Umfeld eines TI: Spätere TIs desselben Athleten gab es zum Zeitpunkt dieses TI noch nicht. Sie zählen nur mit
 // ihrer Lücke (wie ein Geist), nicht für den Ablauf des Athleten – sonst hielte der Rechner ihren Slot für den eigenen Nachhol-Slot.
-const ctxFor=ti=>allSlots().map(q=>(q!==ti && !q.ghost && ti.pos && q.pos===ti.pos && q.course===ti.course && q.no>ti.no && q.res)
+// Gleicher Kurs: nur bei 2 Kursen von Bedeutung (sonst sind alle auf derselben Achse)
+const sameCourse=(a,b)=>$('bPreset').value!=='jq' || a.course===b.course;
+const ctxFor=ti=>allSlots().map(q=>(q!==ti && !q.ghost && ti.pos && q.pos===ti.pos && sameCourse(q,ti) && q.no>ti.no && q.res)
   ? {no:q.no, ghost:true, B:q.B, course:q.course, pos:'', bib:q.bib, t0:q.t0, res:q.res} : q);
 const usersOf=sid=>sid==null?[]:bTIs.filter(q=>q.res && q.res.reuse && q.res.reuseSid===sid);
 // Eine Lücke bleibt als Geist, solange sie gebraucht wird: ein anderer TI nutzt den Slot mit, ein anderer Slot wurde
@@ -1280,7 +1287,8 @@ function shiftAt(P, list){
 function effToReal(X, list){
   const tis=list.filter(o=>o && !o.ghost && o.pos && o.res && o.res.P).sort((a,b)=>a.res.P-b.res.P);
   if(!tis.length) return X;
-  let s=tis[0].shift||0; tis.forEach(o=>{ if(o.res.P<=X) s=o.shift||0; }); return X-s;
+  let s=tis[0].shift||0; tis.forEach(o=>{ if(o.res.P<=X) s=o.shift||0; });
+  return Math.max(1, X-s);   // Lücke vor dem ersten Athleten der Startliste (Startliste laut Uhrzeit später) → vor Startposition 1
 }
 // Widerspruch: laut Uhrzeit wäre die Reihenfolge zweier Athleten anders als in der Startliste
 function orderConflict(ti, P, list){
@@ -1383,10 +1391,11 @@ function withSid(res, old){
   return res;
 }
 // Einen TI neu berechnen. Ändert sich sein Slot und nutzt ein anderer TI diesen Slot, bleibt der alte als Geist bestehen.
-function recomputeOne(i){
+// prev = Fassung vor dem Bearbeiten: Der Geist behält Boulder und Kurs der alten Lücke.
+function recomputeOne(i, prev){
   const S=bSettings(), ti=bTIs[i], old=ti.res;
   let res=computeTI(ti, ctxFor(ti), S, ti.gap, decided(ti));
-  const gh=old && !sameRes(old,res) ? {...ghostOf(ti), res:old} : null;
+  const gh=old && !sameRes(old,res) ? {...ghostOf(prev||ti), res:old} : null;
   if(gh && needsGap(gh)){
     // Der alte Slot bleibt als Geist mit seiner Lücke – der neue darf diese Lücke nicht noch einmal belegen
     bGhosts.push(gh);
@@ -1428,7 +1437,7 @@ function settingsChanged(){
   bRun(()=>{
     bSetInputs(v); const S=bSettings();
     store.set('boulderInputs',v);
-    bTIs.forEach(t=>{ if(t.B>S.N) t.B=S.N; });
+    bTIs.forEach(t=>{ if(t.B>S.N) t.B=S.N; if(!S.two) t.course='A'; });
     recomputeAll(); return [];
   });
 }
@@ -1491,9 +1500,9 @@ $('bOk').onclick=()=>{
       d.no=bNext; d.res=null; d.shift=computeShift(d, allSlots()); bTIs.push(d); bNext=Math.max(bNext,d.no+1); bSel=bTIs.length-1;
       recomputeOne(bSel); return repairStale(d.no);
     }
-    const ti=bTIs[i];
+    const ti=bTIs[i], prev={...ti};
     B_FIELDS.forEach(k=>ti[k]=d[k]); ti.shift=computeShift(ti, allSlots());
-    bSel=i; recomputeOne(bSel); return repairStale(ti.no);
+    bSel=i; recomputeOne(bSel, prev); return repairStale(ti.no);
   });
 };
 // Sicherheitsnetz: Passt das gespeicherte TI-Intervall eines anderen TI nicht mehr zur aktuellen Startliste
@@ -1501,16 +1510,21 @@ $('bOk').onclick=()=>{
 function repairStale(causeNo){
   const S=bSettings(), fixed=[], cause=bTIs.find(o=>o.no===causeNo);
   // Spätere TIs desselben Athleten wurden ohne die neue Fassung des geänderten TI berechnet → immer neu
-  const forced=new Set(cause && cause.pos ? bTIs.filter(o=>o.no>cause.no && o.pos===cause.pos && o.course===cause.course && o.res && o.res.P) : []);
+  const later=o=>o && o.pos ? bTIs.filter(q=>q.no>o.no && q.pos===o.pos && sameCourse(q,o) && q.res && q.res.P) : [];
+  const forced=new Set(later(cause));
   for(let round=0; round<=bTIs.length+1; round++){
     let changed=false;
     bTIs.forEach((ti,i)=>{
       if(ti.no===causeNo || !ti.res || !ti.res.P) return;
       const must=forced.delete(ti);
+      // Derselbe Athlet hat immer dieselbe Verschiebung wie sein erster TI (z. B. nach korrigierter Uhrzeit des ersten TI)
+      if(must) ti.shift=computeShift(ti, allSlots());
       if(!must && computeTI(ti, ctxFor(ti), S, ti.gap, decided(ti)).t===ti.res.t) return;
       const before=ti.res;
       recomputeOne(i);
       if(sameRes(before, ti.res)) return;   // gleiches Ergebnis: nichts neu durchzugeben
+      // Neuer Slot = neuer Ablauf des Athleten: seine späteren TIs danach ebenfalls neu
+      later(ti).forEach(q=>forced.add(q));
       ti.res.notes.push({k:'recalc', no:causeNo}); changed=true;
       if(!fixed.includes(ti)) fixed.push(ti);
     });
@@ -1575,7 +1589,16 @@ $('bDel').onclick=()=>{
 };
 $('bReset').onclick=()=>{
   if(!confirm(t('confirmReset'))) return;
-  bRun(()=>{ bTIs=[]; bNext=1; bSel=0; bGhosts=[]; bOffset=0; return []; });
+  // Gelöscht werden nur die TIs, die hier zu sehen waren. Hat ein anderes Gerät gleichzeitig einen TI eingetragen
+  // (wird beim Abgleich mit der Callzone erst danach bekannt), bleibt dieser erhalten – mit den Lücken, die er braucht.
+  const known=bTIs.map(o=>o.uid);
+  bRun(()=>{
+    if(bTIs.every(o=>known.includes(o.uid))){ bTIs=[]; bNext=1; bSel=0; bGhosts=[]; bOffset=0; return []; }
+    const gone=bTIs.filter(o=>known.includes(o.uid));
+    gone.forEach(g=>{ if(needsGap(ghostOf(g))) bGhosts.push(ghostOf(g)); });
+    bTIs=bTIs.filter(o=>!known.includes(o.uid)); bSel=0;
+    pruneGhosts(); return gone.flatMap(g=>repairStale(g.no));
+  });
 };
 
 /* ---------- Anzeige ---------- */
@@ -1642,9 +1665,9 @@ function renderBoulder(){
     ${climb&&remainOk?`<div class="sub">${t('wallStart',secToClock(timeOf(r.R,ti,S)+rest),award)}</div>`:''}
     <dl class="kv">
       <dt>${t('credit')}</dt><dd>${awardTxt}</dd>
-      <dt>${t('gapB1')}</dt><dd>${r.reuse ? t('gapReuse', r.reuseNo) : isEnd(ti,S) ? t('gapEnd') : `${r.scen1?t('gapSelf'):t('gapInt',r.G-r.t)}${gTime?t('atClock',gTime):''}<br>
+      <dt>${t('gapB1')}</dt><dd>${r.reuse ? esc(t('gapReuse', r.reuseNo)) : isEnd(ti,S) ? t('gapEnd') : `${r.scen1?t('gapSelf'):t('gapInt',r.G-r.t)}${gTime?t('atClock',gTime):''}<br>
         <span class="hint">${t('czLine', r.scen1 ? t('beforeNext')+(r.P?t('posShort',vorPos(ti,S)):'') : posTxt)}</span>`}</dd>
-      <dt>${t('iso')}</dt><dd>${isoTxt}</dd>
+      <dt>${t('iso')}</dt><dd>${esc(isoTxt)}</dd>
     </dl>${notes}`;
 
   renderGaps(S);
@@ -1797,6 +1820,7 @@ setInterval(()=>{ if(!document.hidden && !$('boulder').classList.contains('hidde
    3) „An Callzone senden“ (nur per Button): die berechneten Einträge gehen an die Anzeigen der Callzone.
    Ohne Verbindung gibt es keine einzige Anfrage – der Rechner funktioniert wie bisher.
    ========================================================= */
+const CZ_MAX=40;   // höchstens so viele Einträge je Runde (MAX_ENTRIES in rechner.js der Callzone)
 const CZ_BASE=String(store.get('czBase',null)||'https://callzone-management.onrender.com').replace(/\/$/,'');
 let CZ=(()=>{
   const c=store.get('cz',null); if(!c||typeof c!=='object'||!/^[a-z2-9]{8}$/.test(c.sid||'')) return null;
@@ -1805,6 +1829,9 @@ let CZ=(()=>{
   return {sid:c.sid, key:typeof c.key==='string'&&/^[0-9a-f]{64}$/.test(c.key)?c.key:null,
     rounds:{L:r(c.rounds&&c.rounds.L), B:r(c.rounds&&c.rounds.B)}, sync:{L:sy(c.sync&&c.sync.L), B:sy(c.sync&&c.sync.B)}};
 })();
+// Lokale Änderungen, die nicht als Operation vorliegen (nach dem Neuladen oder beim ersten Verbinden):
+// Die lassen sich nicht auf einen fremden Stand übertragen – bei einem Konflikt wird deshalb immer gefragt.
+const czRaw={L:!!(CZ&&CZ.sync.L.dirty), B:!!(CZ&&CZ.sync.B.dirty)};
 const czSaveCfg=()=>{ if(CZ) store.set('cz',CZ); else { try{ localStorage.removeItem('ti.cz'); localStorage.removeItem('ti.czCtx'); }catch(e){} } };
 // Je Disziplin: {round, name, hash, blocks:[{course, routes, athletes:[{pos,id,bib,first,last}]}], tempo, wall}
 let czCtx=(()=>{ const c=store.get('czCtx',null); return c&&typeof c==='object'&&!Array.isArray(c)?c:{}; })();
@@ -1845,6 +1872,8 @@ function czApply(d, data){
     lNext=Math.max(Number.isInteger(data.next)?data.next:1, 1, ...lTIs.map(x=>x.no+1));
     if(+data.gap>0) $('lGap').value=+data.gap;
     lSel=Math.max(0, lTIs.findIndex(o=>o.uid===sel));
+    // Offenes Fenster: Bearbeiten bleibt beim selben TI (per uid); auf dem anderen Gerät gelöscht → wird neu angelegt
+    if(lDraft){ lDraftIdx=lTIs.findIndex(o=>o.uid===lDraft.uid); if(lDraftIdx<0) lDraft.no=lNext; }
     calcLead(); if(lDraft) lRenderForm();
   } else {
     const sel=bCur()&&bCur().uid;
@@ -1856,15 +1885,26 @@ function czApply(d, data){
     bNext=Math.max(Number.isInteger(data.next)?data.next:1, 1, ...bTIs.map(x=>x.no+1));
     const S=bSettings(); bTIs.forEach(x=>{ if(!x.res) x.res=withSid(computeTI(x, ctxFor(x), S, x.gap, decided(x)), null); });
     bSel=Math.max(0, bTIs.findIndex(o=>o.uid===sel));
+    if(bDraft){ bDraftIdx=bTIs.findIndex(o=>o.uid===bDraft.uid); if(bDraftIdx<0) bDraft.no=bNext; }
     bSave(); renderBoulder(); if(bDraft) renderBForm();
   }
 }
+// Ergebnisse vor dem Übernehmen merken: Ändert sich der Slot eines TI, dessen Eingaben gleich geblieben sind
+// (weil gleichzeitig auf einem anderen Gerät ein TI angelegt, geändert oder gelöscht wurde), kommt eine deutliche Warnung.
+const czInp=o=>B_FIELDS.map(k=>o[k]).join('|');
+const czSnap=()=>new Map(bTIs.map(o=>[o.uid, {res:o.res, inp:czInp(o)}]));
+function czWarnChanged(snap){
+  const ch=bTIs.filter(o=>{ const x=snap.get(o.uid); return x && x.res && o.res && x.inp===czInp(o) && !sameRes(x.res, o.res); });
+  if(ch.length) setTimeout(()=>alert(t('czRecalc', ch.map(tiName).join(', '))), 0);
+  return ch;
+}
 // Fremden Stand übernehmen und die eigenen, noch nicht übertragenen Änderungen darauf wiederholen
 function czRebase(d, st){
+  const snap=d==='B'?czSnap():null;
   czReplaying=true;
   try{ czApply(d, st.data); CZ.sync[d].v=st.version; czOps[d].forEach(op=>{ try{ op(); }catch(e){ console.warn(e); } }); }
   finally{ czReplaying=false; }
-  if(d==='L') calcLead(); else { bSave(); renderBoulder(); }
+  if(d==='L') calcLead(); else { bSave(); renderBoulder(); czWarnChanged(snap); }
 }
 async function czPush(d){
   for(let i=0;i<5;i++){
@@ -1872,10 +1912,10 @@ async function czPush(d){
     const sy=CZ.sync[d], rid=CZ.rounds[d].id;
     const r=await czFetch('PUT', `/rechner/${rid}/state`, {disc:d, baseVersion:sy.v||0, data:czData(d)});
     if(!czOn(d) || CZ.rounds[d].id!==rid) return;
-    if(r.status===200 && r.json){ sy.v=r.json.version; sy.dirty=false; czOps[d]=[]; czSaveCfg(); czRenderAll(); return; }
+    if(r.status===200 && r.json){ sy.v=r.json.version; sy.dirty=false; czOps[d]=[]; czRaw[d]=false; czSaveCfg(); czRenderAll(); return; }
     if(r.status===409 && r.json){
       if(!r.json.version){ sy.v=0; continue; }               // Server neu gestartet: eigenen Stand wieder hochladen
-      if(!czOps[d].length){ await czConflict(d, r.json); return; }
+      if(!czOps[d].length || czRaw[d]){ await czConflict(d, r.json); return; }
       czRebase(d, r.json); continue;
     }
     czSaveCfg(); czRenderAll(); return;                        // nicht erreichbar: die Abfrage alle 5 s holt es nach
@@ -1892,10 +1932,10 @@ function czAsk(title, text, a, b){
 // Gerät hat Änderungen, die nicht mehr als Operation vorliegen (z. B. nach Neuladen oder beim ersten Verbinden), und die Callzone hat einen anderen Stand
 async function czConflict(d, st){
   const mine=czData(d).tis||[], theirs=(st.data&&st.data.tis)||[];
-  if(JSON.stringify(mine)===JSON.stringify(theirs)){ CZ.sync[d]={v:st.version, dirty:false}; czSaveCfg(); czRenderAll(); return; }
+  if(JSON.stringify(mine)===JSON.stringify(theirs)){ CZ.sync[d]={v:st.version, dirty:false}; czOps[d]=[]; czRaw[d]=false; czSaveCfg(); czRenderAll(); return; }
   const ans=await czAsk(t('czConfT'), t('czConfP', mine.length, theirs.length, CZ.rounds[d].name), t('czConfA'), t('czConfB'));
   if(!czOn(d)) return;
-  if(ans==='a'){ czApply(d, st.data); CZ.sync[d]={v:st.version, dirty:false}; czOps[d]=[]; czSaveCfg(); czRenderAll(); }
+  if(ans==='a'){ czApply(d, st.data); CZ.sync[d]={v:st.version, dirty:false}; czOps[d]=[]; czRaw[d]=false; czSaveCfg(); czRenderAll(); }
   else { CZ.sync[d]={v:st.version, dirty:true}; czSaveCfg(); await czPush(d); }
 }
 // Nach jeder Änderung: Operation merken und den neuen Stand hochladen
@@ -1919,8 +1959,8 @@ async function czPoll(d){
   const st=j.state||{version:0};
   if(!st.version){ if(sy.dirty || czHasLocal(d) || sy.v){ sy.dirty=true; sy.v=0; await czPush(d); } }
   else if(!st.unchanged && st.version!==sy.v){
-    if(!sy.dirty){ czApply(d, st.data); sy.v=st.version; czSaveCfg(); }
-    else if(czOps[d].length){ czRebase(d, st); await czPush(d); }
+    if(!sy.dirty){ const snap=d==='B'?czSnap():null; czApply(d, st.data); sy.v=st.version; czSaveCfg(); if(snap) czWarnChanged(snap); }
+    else if(czOps[d].length && !czRaw[d]){ czRebase(d, st); await czPush(d); }
     else await czConflict(d, st);
   } else if(sy.dirty) await czPush(d);
   czAutoFill(d);
@@ -1982,7 +2022,8 @@ function czAutoFill(d){
   const c=czCtxOf(d); if(d!=='B' || !c || !c.blocks || c.athFilled) return;
   c.athFilled=true; store.set('czCtx', czCtx);
   if($('bAth').value || bTIs.length || bGhosts.length || bState.format!=='fix' || !c.blocks[0].athletes.length) return;
-  $('bAth').value=c.blocks[0].athletes.length; settingsChanged();
+  // Letzte Startposition (nicht die Anzahl): Startlisten können Lücken haben oder nicht bei 1 beginnen
+  $('bAth').value=Math.max(...c.blocks[0].athletes.map(a=>a.pos)); settingsChanged();
 }
 // Lead: gemessener Takt (Sekunden pro Athlet) der Route des TI
 function czTempoSec(o){
@@ -2036,6 +2077,7 @@ function czDiff(d, entries, wall){
 async function czSend(d){
   if(!czOn(d) || czSending[d]) return;
   const {entries, errs}=czWall(d);
+  if(entries.length>CZ_MAX) errs.push(t('czTooMany', entries.length, CZ_MAX));   // Grenze des Callzone-Servers je Runde
   if(errs.length){ czSendErr[d]=errs; czRenderAll(); return; }
   czSending[d]=true; czSendErr[d]=[]; czRenderAll();
   const rid=CZ.rounds[d].id;
@@ -2057,14 +2099,16 @@ function czRenderStatus(d){
   const msgs=show?czSendErr[d]:[];
   err.innerHTML=msgs.map(esc).join('<br>'); err.classList.toggle('hidden', !msgs.length);
   if(!show) return;
-  const {entries}=czWall(d);
+  const {entries, errs}=czWall(d);
   let txt, ok=false, can=!czSending[d];
   if(czSending[d]) txt=t('czSending');
   else if(czNet==='auth') { txt=t('czAuth'); can=false; }
   else if(czNet==='gone') txt=t('czGone');
   else if(czNet==='off') txt=t('czOffline');
   else if(!wall) txt=t('czLoading');
-  else { const n=czDiff(d, entries, wall); ok=!n; txt=n?t('czPending', n):t('czUpToDate'); }
+  else { const n=czDiff(d, entries, wall)+errs.length; ok=!n; txt=n?t('czPending', n):t('czUpToDate'); }   // TIs, die sich nicht senden lassen, zählen als nicht gesendet
+  // Alles aktuell (z. B. ein anderes Gerät hat gesendet): alte Fehlermeldung vom letzten Senden ist erledigt
+  if(ok && czSendErr[d].length){ czSendErr[d]=[]; err.innerHTML=''; err.classList.add('hidden'); }
   if(CZ.sync[d].dirty && czNet) txt+=' · '+t('czUnsynced');
   $(k+'CzTxt').textContent=txt; $(k+'CzTxt').classList.toggle('ok', ok);
   $(k+'CzSend').disabled=!can;
@@ -2130,7 +2174,7 @@ async function czSetRound(d, id){
   // Die TIs der bisherigen Runde liegen in der Callzone – die neue Runde beginnt mit ihrem eigenen Stand
   if(cur && r){ czReplaying=true; try{ czApply(d, {gap:$('lGap').value, inputs:bInputs(), format:bState.format}); }finally{ czReplaying=false; } }
   CZ.rounds[d]=r?{id:r.id, name:r.name}:null;
-  CZ.sync[d]={v:0, dirty:!cur && czHasLocal(d)};
+  CZ.sync[d]={v:0, dirty:!cur && czHasLocal(d)}; czRaw[d]=CZ.sync[d].dirty;
   czOps[d]=[]; czSendErr[d]=[]; delete czCtx[d]; czNames=null; store.set('czCtx', czCtx); czSaveCfg();
   calcLead(); renderBoulder(); czRenderAll();
   if(CZ.rounds[d]) czEnqueue(d, ()=>czPoll(d));

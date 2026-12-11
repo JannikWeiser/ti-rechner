@@ -212,3 +212,6 @@ Der Judge Guide (§5.2) erwähnt als Alternative, den ganzen Kurs zu stoppen.
 | World Series (Finals) | Wiedereinstieg immer nach Ende der laufenden Rotation, als einziger Athlet |
 | Lead: Takt bei Verbindung zur Callzone | Statt des eingestellten Starttakts gilt der dort gemessene Durchschnitt (Median) pro Athlet der Route; er wird beim Speichern des TI festgehalten |
 | Gelöschter TI, dessen Lücke noch zählt | Wird an die Callzone als „TI: kein Athlet“ gesendet |
+| „Alle TIs löschen“ bei mehreren Geräten | Gelöscht werden nur die TIs, die auf diesem Gerät zu sehen waren. Ein gleichzeitig auf einem anderen Gerät eingetragener TI bleibt (mit den Lücken, die er braucht) |
+| Gerät war offline, hat geändert und wurde neu geladen | Beim Wiederverbinden fragt der Rechner immer, welcher Stand gelten soll – er überschreibt nie still |
+| Lücke vor dem ersten Athleten (Startliste laut Uhrzeit verschoben) | „vor Startposition 1“ |

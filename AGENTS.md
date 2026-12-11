@@ -26,8 +26,9 @@ Dazu gehört [TI-Ablauf.md](TI-Ablauf.md): eine Doku, wie ein TI abläuft und wa
 | `TI-Ablauf.md` | Regeln und Ablauf, mit Abschnitt „Geklärte Auslegungsfragen“ |
 | `TI-Procedure.md` | Englische Fassung von `TI-Ablauf.md`. **Beide Dateien immer gemeinsam pflegen** |
 | `impressum.html`, `datenschutz.html` | Rechtliche Seiten, im Footer verlinkt |
-| `kurzanleitung.pdf`, `quick-guide.pdf` (+ `.jpg`) | Einseitige Kurzanleitung DE/EN, im Footer verlinkt und offline im Cache. Quelle sind die lokalen Word-Dateien „TI-Rechner Kurzanleitung.docx“ / „TI Calculator Quick Guide.docx“ (gitignored); nach Änderungen mit LibreOffice neu als PDF exportieren. Muss **eine Seite** bleiben (die Tabelle bricht nicht um, sonst rutscht alles auf Seite 2). Abschnitt „Uhrzeiten eingeben“ beschreibt das Auswahlfenster (07.12.2026) |
+| `kurzanleitung.pdf`, `quick-guide.pdf` (+ `.jpg`) | Einseitige Kurzanleitung DE/EN, im Footer verlinkt und offline im Cache. Quelle sind die lokalen Word-Dateien „TI-Rechner Kurzanleitung.docx“ / „TI Calculator Quick Guide.docx“ (gitignored); nach Änderungen mit LibreOffice neu als PDF exportieren. Muss **eine Seite** bleiben (die Tabelle bricht nicht um, sonst rutscht alles auf Seite 2). Abschnitt „Uhrzeiten eingeben“ beschreibt das Auswahlfenster (07.12.2026), Abschnitt „Callzone-Management (optional)“ in der linken Spalte die Verbindung (11.12.2026) |
 | `manifest.webmanifest`, `manifest-en.webmanifest`, `sw.js`, `icons/` | PWA: App auf dem Homescreen (Name DE/EN) und offline nutzbar |
+| `tests/` | Automatische Tests (siehe „Tests“). Werden mit veröffentlicht, sind aber harmlos (keine Daten) |
 | `PLAN-Callzone-Verbindung.md` | Plan und Entscheidungen zur optionalen Verbindung mit dem Callzone-Management |
 | `Grundlagen Regelwerk/` | Quell-PDFs, nur lokal |
 
@@ -121,6 +122,14 @@ Wunsch des Projektinhabers: Zusatzfunktion „wie ein Benutzerkonto“, möglich
 - **„An Callzone senden“ (Entscheidung 1):** Nur per Button in der Übersichtskarte; Statuszeile „Callzone ✓ aktuell“ / „n Änderungen nicht gesendet“ (Vergleich der kanonischen Einträge mit `rin` vom Server – Schlüsselreihenfolge muss zu `canonEntry()` im Server passen). Senden ersetzt alle offenen TI-Rechner-Einträge der Runde (alles oder nichts, Fehler je TI auf Deutsch/Englisch). Boulder: `before` = `{pos: vorPos}` | `{end:true}` | `{reuse: ext}`; World Series sendet nichts. Lead: „vor Startposition pos+⌈Erholung/Takt⌉+1“.
 - **Gelöschter TI mit Lücke (Entscheidung 2):** Geist, dessen Lücke noch zählt → Eintrag „TI: kein Athlet“ (`gapOnly`, ext `uid.sid`).
 - **Lead-Takt (Entscheidung 4):** Die Callzone misst den Median der Abstände zwischen Starts je Route (Lücken < 20 s oder > 30 min ignoriert, mind. 2 Abstände). Gibt es einen Messwert, ersetzt er den Starttakt („Takt Ø 4:30 min pro Athlet (gemessen)“) und wird **beim Speichern im TI festgehalten** (`ti.tempo`), damit das Ergebnis fix bleibt.
+- **Sicherheit beim Abgleich (11.12.2026, durch die Tests gefunden):**
+  - `czRaw`: Lokale Änderungen ohne Operation (nach Neuladen, erste Verbindung, Rundenwechsel) werden nie per `czRebase` auf einen fremden Stand gelegt – sonst gingen offline eingetragene TIs still verloren, sobald danach ein neuer TI gespeichert wurde. Stattdessen immer die Rückfrage `czAskDlg`.
+  - „Alle TIs löschen“ (Lead und Boulder) löscht nur die TIs, die auf diesem Gerät zu sehen waren (per `uid`). Ein gleichzeitig auf einem anderen Gerät eingetragener TI bleibt, gelöschte TIs werden dann wie beim einzelnen Löschen ggf. zu Geistern, danach `repairStale`.
+  - Ändert sich beim Abgleich ein fixes Ergebnis (gleichzeitig auf einem anderen Gerät eingetragen), erscheint die Warnung `czRecalc` („neuen Slot durchgeben!“), wie bei `repairStale`.
+  - Ein offenes Bearbeiten-Fenster, dessen TI auf einem anderen Gerät gelöscht wurde, legt beim Speichern einen neuen TI mit neuer Nummer an.
+  - Statuszeile: TIs, die sich nicht senden lassen (z. B. Lead ohne Startposition), zählen als „nicht gesendet“; alte Sende-Fehler verschwinden, sobald alles aktuell ist.
+  - Mehr als 40 Einträge je Runde (`CZ_MAX`, Grenze `MAX_ENTRIES` im Callzone-Server) werden vor dem Senden mit einer verständlichen Meldung abgelehnt.
+  - „Athleten in der Startliste“ wird aus der **letzten Startposition** übernommen (nicht aus der Anzahl), weil Startlisten Lücken haben oder nicht bei 1 beginnen können.
 - Geprüft (11.12.2026) mit lokalem Callzone-Server und zwei Browsern: Verbinden, Namen/Ergänzen, gleichzeitiges Anlegen auf zwei Geräten (beide TIs bleiben, Nummern eindeutig), Löschen mit Geist, Senden Boulder/Lead/2 Kurse, Konfliktfrage, World Series, Englisch, Trennen – fehlerfrei.
 
 ## Geklärte Regelauslegungen (vom Projektinhaber entschieden)
@@ -183,6 +192,23 @@ Wunsch des Projektinhabers: Zusatzfunktion „wie ein Benutzerkonto“, möglich
 - Der Lead-Button „Jetzt“ neben dem Feld bleibt (ein Tipp). Die Restzeit-Stepper (±15 s) bleiben.
 - Ungültige Werte werden rot umrandet und nicht verwendet: Uhrzeit wie 25:61:00 (`timeStr` prüft 0–23 / 0–59 / 0–59), Restzeit mit Sekunden ≥ 60 oder über 10 min (`msBad`).
 
+## Tests
+
+```
+node tests/run.mjs            # alles, ca. 1–2 min
+node tests/run.mjs --long     # 10× mehr Zufallsschritte, 12 Runden mit 3 Geräten
+node tests/run.mjs rules      # nur ein Teil: rules | fuzz | callzone | sync
+SEED=7 node tests/run.mjs     # Zufallstest wiederholbar
+```
+
+- Voraussetzungen: Node ≥ 18, Google Chrome (headless, gesteuert per DevTools-Protokoll, keine npm-Pakete) und das Callzone-Repo unter `~/Desktop/CallZonemanagement` mit installierten Paketen (anderer Ort: `CALLZONE_DIR`). Der Callzone-Server läuft lokal mit dessen Testdaten (`test/fixtures`), die Testkopie der Seite bekommt eine passende CSP, Service Worker aus.
+- `tests/lib/harness.mjs`: Webserver, Callzone-Server, Chrome mit einem eigenen Browser-Kontext je „Gerät“ (getrennter Speicher), steuerbare Uhr (`__setClock`, `__advance`), `alert`/`confirm` abgefangen, `__online(false)` simuliert Netzausfall (auch über Neuladen hinweg).
+- `tests/lib/page.js` (im Browser als `T`): bedient die echten Fenster und Buttons (`addB`, `editB`, `delB`, `addL` …) und enthält den **unabhängigen Prüfer** `T.check()`, der nur die Regeln kennt, nicht den Rechenweg: keine Lücke doppelt, Slot liegt auf dem Weg seiner Lücke, gleiche Startposition = gleiche Achsenposition, verschiedene Athleten nie auf derselben, kein Boulder doppelt belegt (reguläre Athleten werden durch die Lücken simuliert), mitgenutzte Slots gültig, mindestens 1 Intervall Pause (außer Szenario 1 an B1), TI-Intervall passt zum Ablauf des Athleten, Slot nach dem TI. Außerdem „Ergebnisse sind fix“: ein anderer TI darf sich nur mit Hinweis `recalc` ändern.
+- `rules.test.mjs`: Judge-Guide-Tabellen 2/3 mit sek. Isolation, §5.2.3 (JENFT/PEINADO), Szenario 1, +1/+2, Ende der Startliste, Slot mitnutzen, Uhrzeit gilt, späte Entscheidung, Lead (Annex A §8.2 B), Uhrzeit-Auswahl, Escaping, Englisch.
+- `fuzz.test.mjs`: 10 Rundenarten (auch 2 Kurse, ohne Ruhe-Intervall, wechselnde Einstellungen, Stresstests mit Tippfehlern/außer der Reihe) mit Zufallsbedienung, nach jedem Block Neuladen und Vergleich.
+- `callzone.test.mjs`: feste Abläufe (Anmelden, Namen/Ergänzen, Senden Boulder/Lead/2 Kurse, gleichzeitiges Anlegen, Fenster offen + anderswo gelöscht, Geist → „kein Athlet“, Netzausfall + Neuladen, Rückfrage, Session weg, World Series, Englisch, Trennen, ohne Verbindung keine Anfrage nach außen) und `syncFuzz`: 3 Geräte bedienen dieselbe Runde gleichzeitig, mit Netzausfällen und Neuladen. Danach müssen alle denselben Stand haben, kein TI darf verloren gehen (außer durch die bewusste Antwort auf die Rückfrage), der Prüfer findet nichts, und nach dem Senden steht überall „aktuell“.
+- **Durch die Tests gefundene und behobene Fehler (11.12.2026):** fehlendes Escaping (sek. Isolation, „nutzt den Slot von …“ – mit Namen aus der Callzone erreichbar); korrigierte Uhrzeit des ersten TI ließ spätere TIs desselben Athleten mit alter Verschiebung stehen; Ketten von 3+ TIs eines Athleten nach Löschen/Neuberechnen; Geister übernahmen nach dem Bearbeiten Boulder/Kurs der neuen Fassung (`recomputeOne(i, prev)`); TIs auf Kurs B blieben nach Wechsel auf eine Vorlage mit einem Kurs auf Kurs B (`sameCourse`, Kurs wird auf A gesetzt); „vor Startposition 0/−1“ bei Lücke vor dem ersten Athleten; dazu die Punkte unter „Sicherheit beim Abgleich“.
+
 ## Sicherheit & Robustheit
 
 - **Eingaben normalisieren:** Startposition nur als ganze Zahl von 1 bis 9999 (`posInt`/`posStr`). Uhrzeiten nur im Format `hh:mm(:ss)` (`timeStr`). Negative Restzeiten sind ungültig (`parseMS` → NaN, es erscheint ein Hinweis).
@@ -192,7 +218,7 @@ Wunsch des Projektinhabers: Zusatzfunktion „wie ein Benutzerkonto“, möglich
 - **CSP** per Meta-Tag in allen drei Seiten: nur eigene Quellen (in `index.html` zusätzlich `connect-src` für den Callzone-Server), keine externen Skripte, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. Dazu `referrer: no-referrer`.
 - `b1Start` läuft ohne feste Obergrenze und endet nach spätestens P + (Anzahl Lücken) Schritten. Früher brach die Schleife nach 5000 Schritten ab und lieferte falsch 0.
 - **Takt:** Der 500-ms-Takt aktualisiert nur den sichtbaren Reiter und pausiert bei verstecktem Browser-Tab. Eingaben aktualisieren die Anzeige **immer sofort** (`tickLead()`/`bTick()` direkt, ohne Sichtbarkeitsprüfung).
-- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v32`. Anfragen an fremde Adressen (Callzone) gehen am Service Worker vorbei.
+- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v33`. Anfragen an fremde Adressen (Callzone) gehen am Service Worker vorbei.
 
 ## Impressum / Datenschutz
 
@@ -202,6 +228,7 @@ Wunsch des Projektinhabers: Zusatzfunktion „wie ein Benutzerkonto“, möglich
 ## Arbeitsweise
 
 - Unklare oder widersprüchliche Regelstellen **nachfragen**, nicht raten. Der Projektinhaber klärt die Auslegung.
+- Nach jeder Änderung `node tests/run.mjs` laufen lassen (muss ohne Fehler durchlaufen), bei Änderungen an Berechnung oder Abgleich zusätzlich `--long`. Neue Funktionen bekommen eigene Prüfungen in `tests/`.
 - Nach jeder Änderung `TI-Ablauf.md` (Abschnitt 5) und diese Datei aktualisieren.
 - Änderungen im Browser auf Handygröße prüfen, danach committen und auf `main` pushen.
 
