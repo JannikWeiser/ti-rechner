@@ -26,7 +26,7 @@ Dazu gehört [TI-Ablauf.md](TI-Ablauf.md): eine Doku, wie ein TI abläuft und wa
 | `TI-Ablauf.md` | Regeln und Ablauf, mit Abschnitt „Geklärte Auslegungsfragen“ |
 | `TI-Procedure.md` | Englische Fassung von `TI-Ablauf.md`. **Beide Dateien immer gemeinsam pflegen** |
 | `impressum.html`, `datenschutz.html` | Rechtliche Seiten, im Footer verlinkt |
-| `kurzanleitung.pdf`, `quick-guide.pdf` (+ `.jpg`) | Einseitige Kurzanleitung DE/EN, im Footer verlinkt und offline im Cache. Quelle sind die lokalen Word-Dateien „TI-Rechner Kurzanleitung.docx“ / „TI Calculator Quick Guide.docx“ (gitignored); nach Änderungen mit LibreOffice neu als PDF exportieren. Muss **eine Seite** bleiben (die Tabelle bricht nicht um, sonst rutscht alles auf Seite 2). Abschnitt „Uhrzeiten eingeben“ beschreibt das Auswahlfenster (07.12.2026), Abschnitt „Callzone-Management (optional)“ in der linken Spalte die Verbindung (11.12.2026) |
+| `kurzanleitung.pdf`, `quick-guide.pdf` (+ `.jpg`) | Einseitige Kurzanleitung DE/EN, im Footer verlinkt und offline im Cache. Quelle sind die lokalen Word-Dateien „TI-Rechner Kurzanleitung.docx“ / „TI Calculator Quick Guide.docx“ (gitignored); nach Änderungen mit LibreOffice neu als PDF exportieren. Muss **eine Seite** bleiben (die Tabelle bricht nicht um, sonst rutscht alles auf Seite 2). Abschnitt „Uhrzeiten eingeben“ beschreibt das Auswahlfenster (07.12.2026), Abschnitt „Callzone-Management (optional)“ in der linken Spalte die Verbindung und den Flash-Hinweis (11.12.2026) |
 | `manifest.webmanifest`, `manifest-en.webmanifest`, `sw.js`, `icons/` | PWA: App auf dem Homescreen (Name DE/EN) und offline nutzbar |
 | `tests/` | Automatische Tests (siehe „Tests“). Werden mit veröffentlicht, sind aber harmlos (keine Daten) |
 | `PLAN-Callzone-Verbindung.md` | Plan und Entscheidungen zur optionalen Verbindung mit dem Callzone-Management |
@@ -219,7 +219,7 @@ SEED=7 node tests/run.mjs     # Zufallstest wiederholbar
 - **CSP** per Meta-Tag in allen drei Seiten: nur eigene Quellen (in `index.html` zusätzlich `connect-src` für den Callzone-Server), keine externen Skripte, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. Dazu `referrer: no-referrer`.
 - `b1Start` läuft ohne feste Obergrenze und endet nach spätestens P + (Anzahl Lücken) Schritten. Früher brach die Schleife nach 5000 Schritten ab und lieferte falsch 0.
 - **Takt:** Der 500-ms-Takt aktualisiert nur den sichtbaren Reiter und pausiert bei verstecktem Browser-Tab. Eingaben aktualisieren die Anzeige **immer sofort** (`tickLead()`/`bTick()` direkt, ohne Sichtbarkeitsprüfung).
-- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v34`. Anfragen an fremde Adressen (Callzone) gehen am Service Worker vorbei.
+- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v35`. Anfragen an fremde Adressen (Callzone) gehen am Service Worker vorbei.
 
 ## Impressum / Datenschutz
 
