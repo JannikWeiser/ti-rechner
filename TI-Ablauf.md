@@ -188,7 +188,7 @@ Der Athlet bekommt seine zusätzlichen Versuche **so bald wie möglich** (Judge 
 ### 2-Kurs-Runden (z. B. Qualifikation B (Flash), 2 Kurse à 3 Boulder)
 Die Verschiebung passiert **nur auf dem betroffenen Kurs**. Der Slot wird in die Startliste dieses Kurses eingefügt, der andere Kurs läuft unverändert weiter. Für die Berechnung ist N die Anzahl der Boulder des betroffenen Kurses.
 
-Bei Flash mit 2 Sets müssen zwischen dem Ende des ersten Sets und dem Start im zweiten Set mindestens **3 Versuchsphasen** liegen (Anhang C §4.7 C). Es ist zu prüfen, ob der TI-Slot diesen Abstand verkürzt.
+Bei Flash mit 2 Sets müssen zwischen dem Ende des ersten Sets und dem Start im zweiten Set mindestens **3 Versuchsphasen** liegen (Anhang C §4.7 C). Mit Verbindung zum Callzone-Management prüft der Rechner das automatisch für **alle Athleten** beider Kurse (mit allen Lücken, Verschiebungen und TI-Slots): Liegen zwischen dem letzten Intervall im ersten Set und dem ersten Intervall im zweiten Set weniger als 3 volle Intervalle, erscheint im Ergebnis „⚠ Zu wenig Pause vor dem 2. Set: Kurs B Pos 3 (#119 NAME) – nur 1 Intervall (mind. 3)“. Es ist nur ein Hinweis; wie die Pause hergestellt wird (z. B. Lücke im zweiten Set), entscheidet der JP. Ohne Verbindung fehlt die Startliste des anderen Kurses, dann ist es von Hand zu prüfen.
 
 Der Judge Guide (§5.2) erwähnt als Alternative, den ganzen Kurs zu stoppen.
 
@@ -215,3 +215,4 @@ Der Judge Guide (§5.2) erwähnt als Alternative, den ganzen Kurs zu stoppen.
 | „Alle TIs löschen“ bei mehreren Geräten | Gelöscht werden nur die TIs, die auf diesem Gerät zu sehen waren. Ein gleichzeitig auf einem anderen Gerät eingetragener TI bleibt (mit den Lücken, die er braucht) |
 | Gerät war offline, hat geändert und wurde neu geladen | Beim Wiederverbinden fragt der Rechner immer, welcher Stand gelten soll – er überschreibt nie still |
 | Lücke vor dem ersten Athleten (Startliste laut Uhrzeit verschoben) | „vor Startposition 1“ |
+| Flash mit 2 Sets: „3 Versuchsphasen“ Pause | Mindestens 3 volle Intervalle zwischen dem letzten Intervall im ersten Set und dem ersten im zweiten Set (z. B. Ende in Intervall 9 → frühestens Intervall 13). Geprüft für alle Athleten, nur als Hinweis, nur mit Callzone-Verbindung |

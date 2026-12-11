@@ -188,7 +188,7 @@ The athlete gets their additional attempts **as soon as practical** (Judge Guide
 ### Rounds with 2 courses (e.g. Qualification B (flash), 2 courses of 3 boulders)
 The shift only happens **on the affected course**. The slot is inserted into that course's start list, and the other course continues unchanged. For the calculation, N is the number of boulders on the affected course.
 
-In flash rounds with 2 sets, there must be at least **3 attempt periods** between the end of the first set and the start of the second set (Annex C §4.7 C). Check whether the TI slot shortens this gap.
+In flash rounds with 2 sets, there must be at least **3 attempt periods** between the end of the first set and the start of the second set (Annex C §4.7 C). When connected to the Callzone Management, the calculator checks this automatically for **all athletes** of both courses (with all gaps, shifts and TI slots): if fewer than 3 full rotations lie between the last rotation of the first set and the first rotation of the second set, the result shows “⚠ Too little rest before the 2nd set: Course B pos 3 (#119 NAME) – only 1 rotation (min. 3)”. It is only a notice; how the rest is restored (e.g. a gap in the second set) is up to the JP. Without a connection the other course's start list is missing, so check it by hand.
 
 The Judge Guide (§5.2) mentions stopping the whole course as an alternative.
 
@@ -215,3 +215,4 @@ The Judge Guide (§5.2) mentions stopping the whole course as an alternative.
 | “Delete all TIs” with several devices | Only the TIs visible on this device are deleted. A TI entered on another device at the same time stays (with the gaps it needs) |
 | A device was offline, changed something and was reloaded | When it reconnects, the calculator always asks which state should apply – it never overwrites silently |
 | Gap before the first athlete (start list shifted by the clock) | “before start position 1” |
+| Flash with 2 sets: rest of “3 attempt periods” | At least 3 full rotations between the last rotation of the first set and the first of the second set (e.g. end in rotation 9 → rotation 13 at the earliest). Checked for all athletes, notice only, only with a Callzone connection |

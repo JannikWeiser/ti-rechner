@@ -592,6 +592,8 @@ de:{
   roundInfo:(p,n,m,a)=>`${p?p+' · ':''}${n} Boulder · ${m} min${a?' · '+a+' Athl.':''}`, pShort:{q:'Qualifikation',jq:'Qualifikation B (Flash)',s:'Halbfinale',jf:'Finale im Intervall'}, bib:'Startnummer (Bib, optional)', bibShort:'Startnummer (Bib)', bPosShort:'Startposition', eg104:'z. B. 104', optional:'optional',
   needB:'Boulder wählen', needBoth:'Startposition und Boulder eingeben', returnAtQ:'Wiedereinstieg', enterRemain:'Restzeit eingeben', needHolds:'Griffe eingeben',
   orderNote:(n,a,b)=>`⚠ Uhrzeit passt nicht zur Startliste: Laut Uhrzeit wären Pos. ${b} und Pos. ${a} (${n}) nicht in der Reihenfolge der Startliste an B1. Startposition und Uhrzeit prüfen.`,
+  setRest:(who,n,m)=>`⚠ Zu wenig Pause vor dem 2. Set: ${who} – nur ${n} ${pl(n,'Intervall','Intervalle')} (mind. ${m}).`,
+  setRestMore:n=>`… und ${n} weitere`,
   shiftNote:n=>`Laut Uhrzeit ${Math.abs(n)} ${pl(Math.abs(n),'Startplatz','Startplätze')} ${n<0?'früher':'später'} dran als laut Startliste – die Uhrzeit gilt (Startliste verschoben, z. B. ${n<0?'Nichtstarter, alle aufgerückt':'Pause'}).`, shiftShort:n=>`Startliste laut Uhrzeit ${n>0?'+':'−'}${Math.abs(n)}`,
   needPos:'Startposition eingeben', needPosHint:'Ohne Startposition kann der Rechner den Athleten nicht in die Startliste einordnen.', posHint:'Platz in der Startliste („Order“), nicht die Startnummer.',
   gapsTitle:'Lücken an Boulder 1', reset:'Alle TIs der Runde zurücksetzen', liveCd:'Live-Countdown',
@@ -693,6 +695,8 @@ en:{
   roundInfo:(p,n,m,a)=>`${p?p+' · ':''}${n} ${n===1?'boulder':'boulders'} · ${m} min${a?' · '+a+' athl.':''}`, pShort:{q:'Qualification',jq:'Qualification B (flash)',s:'Semi-final',jf:'Final in rotation format'}, bib:'Bib number (optional)', bibShort:'Bib number', bPosShort:'Start position', eg104:'e.g. 104', optional:'optional',
   needB:'Choose the boulder', needBoth:'Enter start position and boulder', returnAtQ:'Return', enterRemain:'Enter the time left', needHolds:'Enter the holds',
   orderNote:(n,a,b)=>`⚠ Time does not fit the start list: by the clock, pos. ${b} and pos. ${a} (${n}) would not be at B1 in start-list order. Check start position and time.`,
+  setRest:(who,n,m)=>`⚠ Too little rest before the 2nd set: ${who} – only ${n} ${pl(n,'rotation','rotations')} (min. ${m}).`,
+  setRestMore:n=>`… and ${n} more`,
   shiftNote:n=>`By the clock ${Math.abs(n)} start ${pl(Math.abs(n),'place','places')} ${n<0?'earlier':'later'} than by the start list – the time applies (start list shifted, e.g. ${n<0?'non-starters, everyone moved up':'a break'}).`, shiftShort:n=>`start list by the clock ${n>0?'+':'−'}${Math.abs(n)}`,
   needPos:'Enter the start position', needPosHint:'Without the start position the calculator cannot place the athlete in the start list.', posHint:'Position in the start list (“Order”), not the bib number.',
   gapsTitle:'Gaps at boulder 1', reset:'Reset all TIs of this round', liveCd:'Live countdown',
@@ -1270,6 +1274,39 @@ function athleteSchedule(P, list, S, self){
   climbs.sort((a,b)=>a.r-b.r);
   return {s0, base, climbs};
 }
+/* ---------- Flash mit 2 Sets (Nationales Regelwerk Anhang C §4.7 C, Entscheidung des Projektinhabers 11.12.2026) ----------
+   Zwischen dem letzten Intervall im ersten Set und dem ersten im zweiten Set müssen mindestens 3 volle Intervalle liegen.
+   Nur mit Verbindung zur Callzone: Die DAV-Startliste nennt für jeden Athleten seine Position in beiden Kursen; die
+   Position ist zugleich die Intervallnummer über beide Kurse hinweg. Geprüft werden alle Athleten mit allen Lücken,
+   Verschiebungen (Uhrzeit gilt) und TI-Slots. Nur ein Hinweis, berechnet wird nichts anders. */
+const SET_REST=3;
+function setRestIssues(S){
+  if(!S.two || bState.format!=='fix' || !window.czReady) return [];   // Callzone-Teil noch nicht geladen
+  const c=czCtxOf('B'), blocks=c && Array.isArray(c.blocks) ? c.blocks.filter(b=>b.course==='A'||b.course==='B') : [];
+  if(blocks.length<2 || !bTIs.some(o=>o.res && o.res.P)) return [];
+  const span=new Map();   // Athlet-ID → [{course, pos, first, last}]
+  for(const bl of blocks){
+    const list=allSlots().filter(o=>o.res && o.res.P && o.course===bl.course);
+    const S2={...S, N:bl.routes.length||S.N};
+    for(const a of bl.athletes){
+      if(!a.id || !a.pos) continue;
+      const P=a.pos+shiftAt(a.pos, list), sch=athleteSchedule(P, list, S2, null);
+      const x={course:bl.course, pos:a.pos, a, first:sch.s0, last:Math.max(...sch.climbs.map(q=>q.r))};
+      span.set(a.id, [...(span.get(a.id)||[]), x]);
+    }
+  }
+  const out=[];
+  span.forEach(l=>{ if(l.length!==2) return; l.sort((x,y)=>x.first-y.first);
+    const rest=l[1].first-l[0].last-1;
+    if(rest<SET_REST) out.push({rest, course:l[0].course, pos:l[0].pos, a:l[0].a}); });
+  return out.sort((x,y)=>x.rest-y.rest || x.pos-y.pos);
+}
+function setRestHtml(S){
+  const l=setRestIssues(S); if(!l.length) return '';
+  const who=x=>`${t('course')} ${x.course} Pos ${x.pos} (${czAthName(x.a)})`;
+  return l.slice(0,3).map(x=>`<div class="note warn">${esc(t('setRest', who(x), Math.max(0,x.rest), SET_REST))}</div>`).join('')
+    + (l.length>3 ? `<div class="note warn">${esc(t('setRestMore', l.length-3))}</div>` : '');
+}
 /* ---------- Uhrzeit gilt (Entscheidung des Projektinhabers 12.10.2026) ----------
    Passt die Startzeit eines TI nicht zu seiner Startposition (gemessen am zuerst eingetragenen TI mit Uhrzeit),
    hat sich die Startliste in der Halle verschoben (z. B. Nichtstarter, alle aufgerückt, Pause). Der TI bekommt eine
@@ -1659,7 +1696,7 @@ function renderBoulder(){
   const isoTxt = r.scen1 ? t('isoSc1') : (iso>0 ? t('isoN',iso,lastTxt) : t('isoNone'));
   const gTime=r.G!==null?at(r.G):null, climb=at(r.R);
   const posTxt = r.reuse ? '' : (r.P ? t('beforePos',vorPos(ti,S)) : t('beforeKth',r.k));
-  const notes = r.notes.map(noteText).filter(Boolean).map(n=>`<div class="note warn">${esc(n)}</div>`).join('') + (ti.shift ? `<div class="note warn">${esc(t('shiftNote',ti.shift))}</div>` : '') + (()=>{ const c=orderConflict(ti, r.P, bTIs.filter(o=>onAxis(o,ti,S))); return c?`<div class="note warn">${esc(t('orderNote',tiName(c),c.pos,ti.pos))}</div>`:''; })() + (multi && !r.P ? `<div class="note warn">${t('noPos')}</div>` : '') + (remainOk||remainEmpty?'':`<div class="note warn">${t('remainFmt')}</div>`);
+  const notes = r.notes.map(noteText).filter(Boolean).map(n=>`<div class="note warn">${esc(n)}</div>`).join('') + (ti.shift ? `<div class="note warn">${esc(t('shiftNote',ti.shift))}</div>` : '') + (()=>{ const c=orderConflict(ti, r.P, bTIs.filter(o=>onAxis(o,ti,S))); return c?`<div class="note warn">${esc(t('orderNote',tiName(c),c.pos,ti.pos))}</div>`:''; })() + (multi && !r.P ? `<div class="note warn">${t('noPos')}</div>` : '') + (remainOk||remainEmpty?'':`<div class="note warn">${t('remainFmt')}</div>`) + setRestHtml(S);
   $('bResult').innerHTML=`<div class="sub">${t('returnAt',B)}${(multi||ti.bib)?' · '+esc(tiName(ti)):''}</div>
     <div class="big">${r.scen1?t('nextInt'):t('plusK',r.k)}</div>
     ${climb&&remainOk?`<div class="sub">${t('wallStart',secToClock(timeOf(r.R,ti,S)+rest),award)}</div>`:''}
@@ -1987,6 +2024,7 @@ function czBlock(d, o){
   return want ? c.blocks.find(b=>b.routes[0].name.toLowerCase()===want)||null : c.blocks.length===1 ? c.blocks[0] : null;
 }
 const czAthName=a=>(a.bib?'#'+a.bib+' ':'')+[a.last,a.first].filter(Boolean).join(' ');
+window.czReady=true;   // ab hier dürfen Rechenteile (Flash-Pause) die Startliste nutzen
 function czWho(d, o){
   const c=czCtxOf(d); if(!c || !c.blocks) return null;
   const bl=czBlock(d,o);

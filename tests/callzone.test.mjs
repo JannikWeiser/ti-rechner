@@ -170,7 +170,35 @@ export async function callzone({ chrome, site, rep, cz }) {
   r = await k1.ev(`$('czLink').click(); await T.sleep(30); $('czOff').click(); return {foot:$('czLink').textContent, n:bTIs.length, row:$('bCz').classList.contains('hidden'), ls:localStorage.getItem('ti.cz')};`);
   ok(r.foot === "Callzone-Management verbinden" && r.n === 1 && r.row && r.ls === null, "Trennen: TIs bleiben, Verbindungsdaten gelöscht", r);
 
-  for (const d of [d1, d2, l1, k1]) ok(!d.errors.length, "Keine JavaScript-Fehler", d.errors.slice(0, 5));
+  // --- Flash mit 2 Sets: mind. 3 Intervalle Pause zwischen den Sets (Anhang C §4.7 C) ---
+  // Testdaten 13711: Kurs A = A1–A3 (Pos 1–36), Kurs B = B1–B2 (Pos 3–38); die Position ist die Intervallnummer.
+  // RÖNTGEN (#119): B1 Intervall 3, B2 Intervall 5, danach A1 Intervall 19 → planmäßig 13 Intervalle Pause.
+  sid = await cz.newSession();
+  const f1 = await chrome.device(site, { czBase });
+  await f1.ev(`setLang('de'); __setClock(10,20,0); return 1;`);
+  await connect(f1, cz, sid, { B: "13711" });
+  const at = (iv) => { const x = 10 * 3600 + (iv - 1) * 255; return `${String(Math.floor(x / 3600)).padStart(2, "0")}:${String(Math.floor(x / 60) % 60).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
+  r = await f1.ev(`T.round({preset:'jq'}); T.addB({course:'B', pos:3, B:2, t0:'${at(5)}'}); await T.flush();
+    return {name:tiName(bTIs[0]), R:bTIs[0].res.R, warn:[...$('bResult').querySelectorAll('.note')].map(n=>n.textContent).filter(x=>/Set/.test(x)), issues:setRestIssues(bSettings())};`);
+  ok(/RÖNTGEN/.test(r.name) && r.warn.length === 0, "Flash 2 Sets: ein TI am Ende von Set 1 – Pause reicht, kein Hinweis", r);
+  let R = r.R, warn = [];
+  for (let k = 0; k < 4 && !warn.length; k++) {
+    // weiterer TI desselben Athleten in seinem Nachhol-Slot (Interval R, 1-basiert R+1)
+    r = await f1.ev(`__setClock(${at(R + 1).split(":").map(Number).join(",")}); T.addB({course:'B', pos:3, B:2, t0:'${at(R + 1)}'}); await T.flush();
+      const o=bTIs[bTIs.length-1]; return {R:o.res.R, warn:[...$('bResult').querySelectorAll('.note')].map(n=>n.textContent).filter(x=>/Set/.test(x)), issues:setRestIssues(bSettings()).map(x=>[x.course,x.pos,x.rest])};`);
+    R = r.R; warn = r.warn;
+    if (process.env.VERBOSE) console.log("      Flash:", JSON.stringify(r));
+  }
+  if (process.env.SHOT) { await f1.ev(`$('bResult').scrollIntoView(); return 1;`); await f1.shot(process.env.SHOT); }
+  const exp = 19 - 1 - R - 1;   // A1 (0-basiert 18) − letztes Intervall in Set 1 − 1
+  ok(warn.length === 1 && warn[0].includes("Kurs B Pos 3 (#119 RÖNTGEN") && warn[0].includes(`nur ${Math.max(0, exp)} Intervall`) && exp < 3,
+    "Flash 2 Sets: Pause unter 3 Intervallen → Hinweis mit Athlet und Anzahl", { warn, R, exp });
+  r = await f1.ev(`setLang('en'); const w=[...$('bResult').querySelectorAll('.note')].map(n=>n.textContent).filter(x=>/set/.test(x)); setLang('de'); return w;`);
+  ok(r.length === 1 && /Too little rest before the 2nd set/.test(r[0]), "Flash 2 Sets: Hinweis auf Englisch", r);
+  r = await f1.ev(`T.round({preset:'q'}); await T.flush(); const a=[...$('bResult').querySelectorAll('.note')].map(n=>n.textContent).filter(x=>/Set/.test(x)).length; T.round({preset:'jq'}); await T.flush(); return a;`);
+  ok(r === 0, "Ohne 2 Kurse kein Flash-Hinweis");
+
+  for (const d of [d1, d2, l1, k1, f1]) ok(!d.errors.length, "Keine JavaScript-Fehler", d.errors.slice(0, 5));
 }
 
 // Zufallstest: drei Geräte bedienen dieselbe Runde gleichzeitig (auch mit Netzausfall und Neuladen).
