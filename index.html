@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://callzone-management.onrender.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
@@ -184,6 +184,13 @@ footer a{color:inherit}
 .guidebody img.zoom{width:230%;cursor:zoom-out}
 #guideDlg .foot a.btn{text-align:center;text-decoration:none}
 .guides small{font-size:11px;opacity:.75;margin-left:4px;display:inline-block}
+.czrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.czrow .hint{margin:0;flex:1 1 160px}
+.czrow .btn{flex:0 0 auto;width:auto;padding:10px 14px}
+.czrow .hint.ok{color:var(--ok)}
+.who{font-size:13px;color:var(--muted);margin-top:6px;min-height:0}
+.who.warn{color:var(--warn)}
+#czFoot a{cursor:pointer}
 .theme{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 10px;font-size:14px;cursor:pointer}
 </style>
 </head>
@@ -214,6 +221,8 @@ footer a{color:inherit}
       <button type="button" class="btn secondary" id="lDel" data-i18n="delTI">Löschen</button>
       <button type="button" class="btn secondary hidden" id="lReset" data-i18n="resetAll">Alle TIs löschen</button>
     </div>
+    <div class="czrow hidden" id="lCz"><span class="hint" id="lCzTxt"></span><button type="button" class="btn secondary" id="lCzSend" data-i18n="czSend">An Callzone senden</button></div>
+    <div class="note warn hidden" id="lCzErr"></div>
   </div>
 
   <dialog class="sheet" id="lDlg" aria-labelledby="lDlgTitle">
@@ -225,6 +234,7 @@ footer a{color:inherit}
       <div><label for="lRoute" data-i18n="routeLbl">Route</label>
         <input id="lRoute" type="text" autocomplete="off" maxlength="12" placeholder="optional" data-i18n-ph="optional"></div>
     </div>
+    <div class="who hidden" id="lWho"></div>
     <label for="lHolds" data-i18n="lHolds">Gewertete Griffe vor dem TI</label>
     <div class="stepper">
       <button type="button" data-step="lHolds" data-d="-1" aria-label="weniger">−</button>
@@ -249,6 +259,7 @@ footer a{color:inherit}
       <button type="button" data-step="lGap" data-d="0.5" aria-label="mehr">+</button>
     </div>
       <div class="hint" data-i18n="lGapHint">Durchschnittlicher Takt der Runde, um die Startposition für den Neustart zu bestimmen.</div>
+      <div class="who hidden" id="lGapMeas"></div>
       <label for="lPos" data-i18n="lPos">Startposition des TI-Athleten (optional)</label>
       <div class="stepper">
       <button type="button" data-step="lPos" data-d="-1" aria-label="weniger">−</button>
@@ -337,6 +348,8 @@ footer a{color:inherit}
       <button type="button" class="btn secondary" id="bDel" data-i18n="delTI">Löschen</button>
       <button type="button" class="btn secondary hidden" id="bReset" data-i18n="resetAll">Alle TIs löschen</button>
     </div>
+    <div class="czrow hidden" id="bCz"><span class="hint" id="bCzTxt"></span><button type="button" class="btn secondary" id="bCzSend" data-i18n="czSend">An Callzone senden</button></div>
+    <div class="note warn hidden" id="bCzErr"></div>
   </div>
 
   <dialog class="sheet" id="bDlg" aria-labelledby="bDlgTitle">
@@ -360,6 +373,7 @@ footer a{color:inherit}
         </div></div>
     </div>
     <div class="hint" data-i18n="posHint">Platz in der Startliste der Runde (Spalte „Order“), nicht die Startnummer.</div>
+    <div class="who hidden" id="bWho"></div>
     <label data-i18n="boulder">Boulder</label>
     <div class="seg" id="bBoulder"></div>
     <label for="bT0"><span data-i18n="t0">Startzeit des TI-Intervalls</span> <span class="req" id="bT0Req" data-i18n="posReq">· Pflicht</span></label>
@@ -461,11 +475,44 @@ footer a{color:inherit}
   </div></div>
 </dialog>
 
+<dialog class="sheet" id="czDlg" aria-labelledby="czTitle">
+  <div class="in">
+    <h2 id="czTitle" tabindex="-1" autofocus data-i18n="czTitle">Callzone-Management</h2>
+    <div class="hint" data-i18n="czIntro">Optional: Mehrere Geräte rechnen mit denselben TIs, zur Startnummer erscheint der Name, und das Ergebnis geht per Knopfdruck an die Anzeigen der Callzone. Ohne Verbindung funktioniert der Rechner wie bisher.</div>
+    <div id="czLoginBox">
+      <label for="czSid" data-i18n="czSid">Session (Link oder ID)</label>
+      <input id="czSid" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="z. B. abcd2345" data-i18n-ph="czSidPh">
+      <label for="czPw" data-i18n="czPw">Host-Passwort der Session</label>
+      <input id="czPw" type="password" autocomplete="current-password" maxlength="100">
+      <div class="hint" data-i18n="czWhere">Link und Passwort hat der Host der Callzone-Session (Bereich „Jury President (JP)“).</div>
+    </div>
+    <div id="czRoundBox" class="hidden">
+      <div class="note ok" id="czWho"></div>
+      <label for="czRoundL" data-i18n="czRoundL">Lead-Runde</label>
+      <select id="czRoundL"></select>
+      <label for="czRoundB" data-i18n="czRoundB">Boulder-Runde</label>
+      <select id="czRoundB"></select>
+      <div class="hint" data-i18n="czRoundHint">Alle Geräte mit derselben Runde sehen und bearbeiten dieselben TIs. An die Anzeigen geht ein TI erst mit „An Callzone senden“.</div>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="note warn hidden" id="czErr"></div>
+    <div class="btns"><button type="button" class="btn wide" id="czGo" data-i18n="czGo">Verbinden</button></div>
+    <div class="btns"><button type="button" class="btn secondary hidden" id="czOff" data-i18n="czOff">Trennen</button><button type="button" class="btn secondary" id="czClose" data-i18n="close">Schließen</button></div>
+  </div>
+</dialog>
+<dialog class="dlg" id="czAskDlg">
+  <h3 id="czAskT"></h3>
+  <p id="czAskP"></p>
+  <div class="btns"><button type="button" class="btn" id="czAskA"></button><button type="button" class="btn secondary" id="czAskB"></button></div>
+</dialog>
+
 <footer>
   <p><span data-i18n="footer">Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident.</span></p>
   <p class="guides"><span data-i18n="guide">Kurzanleitung:</span>
     <a href="kurzanleitung.pdf" data-guide="kurzanleitung" target="_blank" rel="noopener">Deutsch <span aria-hidden="true">↗</span><small>PDF</small></a>
     <a href="quick-guide.pdf" data-guide="quick-guide" target="_blank" rel="noopener">English <span aria-hidden="true">↗</span><small>PDF</small></a></p>
+  <p id="czFoot"><a href="#" id="czLink" data-i18n="czConnect">Callzone-Management verbinden</a></p>
   <p><a href="impressum.html" data-i18n="imprint">Impressum</a> · <a href="datenschutz.html" data-i18n="privacy">Datenschutz</a></p>
 </footer>
 
@@ -486,7 +533,11 @@ const posStr=v=>{ const n=posInt(v); return n===null ? '' : String(n); };
 const bibStr=v=>String(v||'').trim().replace(/[^0-9A-Za-z-]/g,'').slice(0,8);
 // Route bei Lead: freier Text (z. B. „1“, „2“, „A“), nur zur Benennung; ein vorangestelltes „Route“ wird weggelassen
 const routeStr=v=>String(v||'').replace(/[^0-9A-Za-zÄÖÜäöüß \-]/g,'').replace(/^\s*route\s*/i,'').trim().slice(0,12);
-const tiName=o=>o.bib ? 'Bib '+o.bib : 'TI '+o.no;           // z. B. „Bib 104“ oder „TI 2“
+// Mit Callzone-Verbindung kommt der Nachname aus der Startliste dazu: „Bib 104 MÜLLER“
+const tiName=o=>o.bib ? 'Bib '+o.bib+(czLast(o.bib)?' '+czLast(o.bib):'') : 'TI '+o.no;   // z. B. „Bib 104“ oder „TI 2“
+// Feste Kennung je TI (bleibt beim Bearbeiten und auf allen verbundenen Geräten gleich)
+const uidOk=v=>typeof v==='string' && /^[a-z0-9]{6,16}$/.test(v);
+const newUid=()=>{ const a=new Uint8Array(6); (self.crypto||window.crypto).getRandomValues(a); return Array.from(a,b=>(b%36).toString(36)).join('')+Date.now().toString(36).slice(-4); };
 const tiShort=o=>o.bib ? '#'+o.bib : 'TI '+o.no;             // für die schmalen Kacheln der Grafik
 // Name zu einer TI-Nummer (für gespeicherte Hinweise); gelöschte TIs behalten „TI n“
 function nameNo(no){ const o=(typeof bTIs!=='undefined'&&bTIs.find(q=>q.no===no)) || (typeof bGhosts!=='undefined'&&bGhosts.find(g=>g.no===no)); return o?tiName(o):'TI '+no; }
@@ -553,6 +604,24 @@ de:{
   lgIso:'Sek. Isolation', lgCZ:'Call Zone (nächster Boulder)', lgSlot:'TI-Slot', lgGap:'Lücke B1',
   footer:'Der Rechner ist eine Hilfe – die Entscheidung trifft der Jury-Präsident.', guide:'Kurzanleitung:', guideT:'Kurzanleitung', guidePdf:'PDF herunterladen', guideZoom:'Antippen zum Vergrößern.', close:'Schließen',
   tpH:'Std', tpM:'Min', tpS:'Sek', tpClear:'Leeren', tpOk:'Übernehmen', tpHint:'Ziffern tippen – springt automatisch weiter.', tpNeedH:'Stunde fehlt', tpBack:'Löschen',
+  czTitle:'Callzone-Management', czConnect:'Callzone-Management verbinden', czReauth:'Callzone: Passwort erneut eingeben', czFoot:s=>`Callzone: verbunden (Session ${s})`,
+  czUnreach:'nicht erreichbar', czGoneShort:'Session nicht gefunden',
+  czIntro:'Optional: Mehrere Geräte rechnen mit denselben TIs, zur Startnummer erscheint der Name, und das Ergebnis geht per Knopfdruck an die Anzeigen der Callzone. Ohne Verbindung funktioniert der Rechner wie bisher.',
+  czSid:'Session (Link oder ID)', czSidPh:'z. B. abcd2345', czPw:'Host-Passwort der Session', czWhere:'Link und Passwort hat der Host der Callzone-Session (Bereich „Jury President (JP)“).',
+  czRoundL:'Lead-Runde', czRoundB:'Boulder-Runde', czNone:'— keine —', czConnected:s=>`Verbunden mit Session ${s}.`,
+  czRoundHint:'Alle Geräte mit derselben Runde sehen und bearbeiten dieselben TIs. An die Anzeigen geht ein TI erst mit „An Callzone senden“.',
+  czGo:'Verbinden', czOff:'Trennen', czConnecting:'Verbinde … (beim ersten Mal bis zu 1 min)',
+  czBadSid:'Session-Link oder 8-stellige ID eingeben.', czNeedPw:'Passwort eingeben.', czWrongPw:'Falsches Passwort.', czNoSession:'Session nicht gefunden – Link prüfen.',
+  czOffline:'Callzone nicht erreichbar – wird automatisch wiederholt.',
+  czSend:'An Callzone senden', czSending:'Wird gesendet …', czUpToDate:'Callzone ✓ aktuell', czPending:n=>`Callzone: ${n} ${pl(n,'Änderung','Änderungen')} nicht gesendet`,
+  czLoading:'Callzone: wird geladen …', czAuth:'Callzone: Passwort erneut eingeben (Fußzeile)', czGone:'Callzone: Session nicht gefunden (Server neu gestartet?)', czUnsynced:'Abgleich mit anderen Geräten ausstehend',
+  czPosIs:(p,n)=>`Pos ${p} = ${n}`, czMismatch:(b,pb,p)=>`⚠ Bib ${b} steht auf Startposition ${pb}, nicht ${p}`, czNoPos:p=>`⚠ Startposition ${p} steht nicht in der Startliste`,
+  czNoBib:b=>`⚠ Bib ${b} steht nicht in der Startliste`, czRouteHint:l=>`Route eingeben (${l}) – dann erscheint der Name.`,
+  czTempo:'Takt', czTempoVal:m=>`Ø ${m} min pro Athlet (gemessen)`, czTempoHint:m=>`Von der Callzone gemessen: Ø ${m} min – wird verwendet.`,
+  czGapLabel:n=>`Lücke von TI ${n}`, czErrPos:n=>`${n}: Startposition oder Boulder fehlt.`, czErrLeadPos:n=>`${n}: Startposition fehlt (Bib oder Startposition eingeben).`,
+  czConfT:'Welche TIs sollen gelten?', czConfP:(a,b,r)=>`In der Callzone (${r}) gibt es schon ${b} ${pl(b,'TI','TIs')} von anderen Geräten, auf diesem Gerät ${a}. Welcher Stand soll für alle Geräte gelten?`,
+  czConfA:'TIs aus der Callzone übernehmen', czConfB:'TIs dieses Geräts verwenden',
+  czSwitchUnsynced:'Änderungen dieses Geräts sind noch nicht übertragen. Trotzdem fortfahren?',
   imprint:'Impressum', privacy:'Datenschutz',
   // dynamisch – Lead
   recTitle:'Erholungszeit', holds:n=>`${n} ${pl(n,'Griff','Griffe')} × 1 min`, capped:' → auf 20 min begrenzt',
@@ -634,6 +703,24 @@ en:{
   lgIso:'Secondary isolation', lgCZ:'Call zone (next boulder)', lgSlot:'TI slot', lgGap:'Gap B1',
   footer:'This calculator is an aid – the decision is made by the Jury President.', guide:'Quick guide:', guideT:'Quick guide', guidePdf:'Download PDF', guideZoom:'Tap to zoom in.', close:'Close',
   tpH:'hr', tpM:'min', tpS:'sec', tpClear:'Clear', tpOk:'Set', tpHint:'Type digits – moves on automatically.', tpNeedH:'Hour missing', tpBack:'Delete',
+  czTitle:'Callzone Management', czConnect:'Connect to Callzone Management', czReauth:'Callzone: enter the password again', czFoot:s=>`Callzone: connected (session ${s})`,
+  czUnreach:'not reachable', czGoneShort:'session not found',
+  czIntro:'Optional: several devices calculate with the same TIs, the name appears next to the bib, and the result goes to the Callzone displays at the push of a button. Without a connection the calculator works as before.',
+  czSid:'Session (link or ID)', czSidPh:'e.g. abcd2345', czPw:'Host password of the session', czWhere:'The host of the Callzone session has the link and the password (section “Jury President (JP)”).',
+  czRoundL:'Lead round', czRoundB:'Boulder round', czNone:'— none —', czConnected:s=>`Connected to session ${s}.`,
+  czRoundHint:'All devices with the same round see and edit the same TIs. A TI reaches the displays only with “Send to Callzone”.',
+  czGo:'Connect', czOff:'Disconnect', czConnecting:'Connecting … (up to 1 min the first time)',
+  czBadSid:'Enter the session link or the 8-character ID.', czNeedPw:'Enter the password.', czWrongPw:'Wrong password.', czNoSession:'Session not found – check the link.',
+  czOffline:'Callzone not reachable – retrying automatically.',
+  czSend:'Send to Callzone', czSending:'Sending …', czUpToDate:'Callzone ✓ up to date', czPending:n=>`Callzone: ${n} ${pl(n,'change','changes')} not sent`,
+  czLoading:'Callzone: loading …', czAuth:'Callzone: enter the password again (footer)', czGone:'Callzone: session not found (server restarted?)', czUnsynced:'sync with other devices pending',
+  czPosIs:(p,n)=>`Pos ${p} = ${n}`, czMismatch:(b,pb,p)=>`⚠ Bib ${b} is at start position ${pb}, not ${p}`, czNoPos:p=>`⚠ Start position ${p} is not in the start list`,
+  czNoBib:b=>`⚠ Bib ${b} is not in the start list`, czRouteHint:l=>`Enter the route (${l}) – then the name appears.`,
+  czTempo:'Pace', czTempoVal:m=>`avg. ${m} min per athlete (measured)`, czTempoHint:m=>`Measured by the Callzone: avg. ${m} min – used.`,
+  czGapLabel:n=>`Gap of TI ${n}`, czErrPos:n=>`${n}: start position or boulder missing.`, czErrLeadPos:n=>`${n}: start position missing (enter bib or start position).`,
+  czConfT:'Which TIs should apply?', czConfP:(a,b,r)=>`The Callzone (${r}) already has ${b} ${pl(b,'TI','TIs')} from other devices, this device has ${a}. Which state should apply to all devices?`,
+  czConfA:'Use the TIs from the Callzone', czConfB:'Use this device’s TIs',
+  czSwitchUnsynced:'Changes on this device have not been transferred yet. Continue anyway?',
   imprint:'Impressum', privacy:'Datenschutz',
   recTitle:'Recovery period', holds:n=>`${n} ${pl(n,'hold','holds')} × 1 min`, capped:' → capped at 20 min',
   earliest:'Earliest restart', clock:t=>t, enterTime:'Enter time', insert:'Insert',
@@ -685,7 +772,7 @@ function applyStatic(){
   $('manifestLink').href = LANG==='de' ? 'manifest.webmanifest' : 'manifest-en.webmanifest';
   $('appTitle').content = LANG==='de' ? 'TI-Rechner' : 'TI Calculator';
 }
-function setLang(l){ LANG=l; store.set('lang',l); applyStatic(); calcLead(); renderBoulder(); if(lDraft) lRenderForm(); if(bDraft) renderBForm(); }
+function setLang(l){ LANG=l; store.set('lang',l); applyStatic(); calcLead(); renderBoulder(); if(lDraft) lRenderForm(); if(bDraft) renderBForm(); czRenderAll(); if(CZ&&CZ.key&&$('czDlg').open) czFillRounds(); }
 
 /* ---------- Uhrzeit-Felder ----------
    Eingabe normal über die Uhrzeit-Auswahl (tpDlg, unten). Diese Formatierer greifen für Stepper,
@@ -908,13 +995,15 @@ document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{
 const nowSec=()=>{ const d=new Date(); return d.getHours()*3600+d.getMinutes()*60+d.getSeconds(); };
 const wrapDiff=d=>{ if(d<-43200) d+=86400; if(d>43200) d-=86400; return d; };
 // Neuer, leerer Lead-TI (alle Felder leer; der Starttakt bleibt als Einstellung)
-const newLTI=no=>({no, holds:null, ref:'', pos:'', bib:'', route:'', cdTarget:null, cdFrozen:null});
+const newLTI=no=>({no, uid:newUid(), holds:null, ref:'', pos:'', bib:'', route:'', cdTarget:null, cdFrozen:null});
 const holdsVal=v=>v===null||v===undefined||v===''?null:Math.max(0,Math.floor(+v||0));
-let lTIs=store.get('leadTIs',null), lSel=0, lNext=1;
-if(!Array.isArray(lTIs)) lTIs=[];
+let lTIs=[], lSel=0, lNext=1;
 const today=new Date().toDateString();
-lTIs=lTIs.filter(t=>t&&typeof t==='object').map((t,i)=>({no:Number.isInteger(t.no)&&t.no>0?t.no:i+1,
+// Gespeicherte (oder von einem verbundenen Gerät empfangene) Lead-TIs prüfen
+const parseLTIs=raw=>(Array.isArray(raw)?raw:[]).filter(t=>t&&typeof t==='object').map((t,i)=>({no:Number.isInteger(t.no)&&t.no>0?t.no:i+1, uid:uidOk(t.uid)?t.uid:newUid(),
   holds:holdsVal(t.holds), ref:timeStr(t.ref), pos:posStr(t.pos), bib:bibStr(t.bib), route:routeStr(t.route),
+  // Takt in Sekunden pro Athlet, von der Callzone gemessen und beim Speichern festgehalten (sonst null)
+  tempo:Number.isFinite(t.tempo)&&t.tempo>0&&t.tempo<3600?Math.round(t.tempo):null,
   // Countdowns vom Vortag nicht weiterlaufen lassen (Zeiten sind Sekunden seit Mitternacht)
   cdTarget: t.cdDay===today && Number.isFinite(t.cdTarget) ? t.cdTarget : null,
   // eingefrorener Stand in Sekunden (ältere Versionen speicherten Text wie „6:58“ oder „Bereit ✓“)
@@ -922,6 +1011,7 @@ lTIs=lTIs.filter(t=>t&&typeof t==='object').map((t,i)=>({no:Number.isInteger(t.n
   cdStartedAt: Number.isFinite(t.cdStartedAt)?t.cdStartedAt:null, cdDay:t.cdDay}))
   // Leere TIs aus älteren Versionen (vor dem Anlegen per Fenster) verwerfen
   .filter(t=>t.holds!==null || t.ref || t.bib || t.route || t.cdTarget!==null || t.cdFrozen!==null);
+lTIs=parseLTIs(store.get('leadTIs',null));
 lNext=Math.max(0,...lTIs.map(t=>t.no))+1;
 lSel=Math.max(0, Math.min(store.get('leadSel',0), lTIs.length-1));
 const lCur=()=>lTIs[lSel];
@@ -929,6 +1019,11 @@ const lCur=()=>lTIs[lSel];
 const leadName=o=>tiName(o)+(o.route?t('onRoute',o.route):'');
 const lSave=()=>{ store.set('leadTIs',lTIs); store.set('leadSel',lSel); store.set('leadGap',$('lGap').value); };
 const lRec=ti=>Math.min(Math.max(0,Math.floor(+ti.holds||0)),20)*60;
+// Wie viele nachfolgende Athleten starten vorher? Takt: von der Callzone gemessen (beim Speichern festgehalten), sonst die Einstellung
+function leadPlan(ti){
+  const recMin=lRec(ti)/60, meas=ti.tempo||czTempoSec(ti), gap=meas ? meas/60 : Math.max(0.5, +$('lGap').value||4);
+  return {recMin, meas, gap, slotsAhead: recMin===0 ? 0 : Math.ceil(recMin/gap)};
+}
 
 /* ---------- Eingabefenster: Ein TI wird erst mit „TI anlegen“ bzw. „Speichern“ übernommen ---------- */
 let lDraft=null, lDraftIdx=-1;
@@ -940,26 +1035,31 @@ function lRenderForm(){
   $('lOk').textContent=t(lDraftIdx<0?'tiNew':'save');
   const ref=timeToSec(d.ref), rec=lRec(d)/60;
   $('lPrev').textContent = d.holds===null ? '' : `${t('preview')}: ${rec} min${ref!==null?' · '+t('earliest')+' '+t('clock',secToClock(ref+rec*60)):''}`;
+  czWhoRender('L');
 }
 function openL(idx){
-  lDraftIdx=idx; lDraft = idx<0 ? newLTI(lNext) : {...lTIs[idx]};
+  lDraftIdx=idx; lDraft = idx<0 ? newLTI(lNext) : {...lTIs[idx]}; czAuto={pos:false,bib:false};
   lLoadForm(); lRenderForm(); $('lErr').classList.add('hidden');
   try{ $('lDlg').showModal(); }catch(e){ $('lDlg').setAttribute('open',''); }
   $('lDlg').scrollTop=0;
 }
 $('lDlg').addEventListener('close',()=>{ lDraft=null; });
 $('lCancel').onclick=()=>$('lDlg').close();
+/* Änderungen laufen als „Operation“ (Funktion auf dem aktuellen Stand, TIs über ihre Kennung uid gefunden).
+   Mit Callzone-Verbindung wird sie bei gleichzeitigen Änderungen anderer Geräte auf deren Stand wiederholt. */
+function lRun(op){ op(); calcLead(); czCommit('L', op); }
 $('lOk').onclick=()=>{
-  lReadForm(); const d=lDraft;
-  if(d.holds===null){ $('lErr').textContent=t('needHoldsErr'); $('lErr').classList.remove('hidden'); $('lHolds').focus(); return; }
-  if(lDraftIdx<0){ lTIs.push(d); lNext=Math.max(lNext,d.no+1); lSel=lTIs.length-1; }
-  else {
-    const ti=lTIs[lDraftIdx];
+  lReadForm(); const d0={...lDraft, tempo:czTempoSec(lDraft)||lDraft.tempo||null};
+  if(d0.holds===null){ $('lErr').textContent=t('needHoldsErr'); $('lErr').classList.remove('hidden'); $('lHolds').focus(); return; }
+  $('lDlg').close();
+  lRun(()=>{
+    const d={...d0}, i=lTIs.findIndex(o=>o.uid===d.uid);
+    if(i<0){ d.no=lNext; lTIs.push(d); lNext=Math.max(lNext,d.no+1); lSel=lTIs.length-1; return; }
+    const ti=lTIs[i];
     // Geänderte Griffe/Sturzzeit: ein gestoppter Countdown zeigt wieder die volle Erholungszeit
     if((ti.holds!==d.holds || ti.ref!==d.ref) && ti.cdTarget===null) ti.cdFrozen=null;
     ['holds','ref','pos','bib','route'].forEach(k=>ti[k]=d[k]);
-  }
-  $('lDlg').close(); calcLead();
+  });
 };
 
 function renderLeadChips(){
@@ -983,10 +1083,9 @@ function calcLead(){
   const holds=Math.max(0, Math.floor(+ti.holds||0));
   const recMin=lRec(ti)/60;
   const ref=timeToSec(ti.ref);
-  const gap=Math.max(0.5, +$('lGap').value||4);
+  const lp=leadPlan(ti), slotsAhead=lp.slotsAhead;   // nachfolgende Athleten, die vorher starten
   const pos=+ti.pos||null;
   const earliest = ref!==null ? ref+recMin*60 : null;
-  const slotsAhead = recMin===0 ? 0 : Math.ceil(recMin/gap); // nachfolgende Athleten, die vorher starten
   if(ti.holds===null){
     $('lResult').innerHTML=`<div class="sub">${t('recTitle')}${lTIs.length>1||ti.bib||ti.route?' · '+esc(leadName(ti)):''}</div><div class="big" style="font-size:24px">${t('needHolds')}</div>`;
     if(ti.cdTarget!==null) ti.cdTarget=(ref!==null?ref:ti.cdStartedAt);
@@ -998,6 +1097,7 @@ function calcLead(){
     <dl class="kv">
       <dt>${t('earliest')}</dt><dd>${earliest!==null?t('clock',secToClock(earliest)):t('enterTime')}</dd>
       <dt>${t('insert')}</dt><dd>${recMin===0?t('whenFixed'):t('afterN',slotsAhead)}${pos&&recMin>0?t('beforeStartPos',pos+slotsAhead+1):''}</dd>
+      ${lp.meas&&recMin>0?`<dt>${t('czTempo')}</dt><dd>${t('czTempoVal',fmtMS(lp.meas))}</dd>`:''}
     </dl>`;
   // Läuft der Countdown, passt sich das Ziel an geänderte Eingaben an
   if(ti.cdTarget!==null) ti.cdTarget=(ref!==null?ref:ti.cdStartedAt)+lRec(ti);
@@ -1030,35 +1130,36 @@ setInterval(()=>{ if(!document.hidden && !$('lead').classList.contains('hidden')
 $('lNow').onclick=()=>{ $('lRef').value=nowClock(); $('lRef').classList.remove('bad'); lReadForm(); lRenderForm(); };
 let wakeLock=null;
 function requestWake(){ try{ if(!wakeLock && navigator.wakeLock) navigator.wakeLock.request('screen').then(w=>{ wakeLock=w; w.addEventListener('release',()=>wakeLock=null); }).catch(()=>{}); }catch(e){} }
+// Countdown-Stand eines TI setzen (auch auf den anderen verbundenen Geräten)
+const lCdOp=(uid,f)=>()=>{ const ti=lTIs.find(o=>o.uid===uid); if(ti) Object.assign(ti,f); };
 $('lStart').onclick=()=>{
   const ti=lCur(); if(!ti) return;
   if(ti.cdTarget!==null){ // Stopp: auf aktuellem Stand stehen bleiben
-    ti.cdFrozen=lCdLeft(ti); ti.cdTarget=null; ti.cdDay=new Date().toDateString(); lSave(); tickLead();
+    lRun(lCdOp(ti.uid, {cdFrozen:lCdLeft(ti), cdTarget:null, cdDay:new Date().toDateString()}));
     if(wakeLock && !lTIs.some(t=>t.cdTarget!==null)){ wakeLock.release(); wakeLock=null; } return;
   }
   if(ti.holds===null){ openL(lSel); return; }   // ohne Griffe keine Erholungszeit
   // Start: Ziel = Uhrzeit des Sturzes + Erholungszeit (die eingegebene Uhrzeit bleibt unverändert)
-  ti.cdStartedAt=nowSec(); ti.cdFrozen=null; ti.cdDay=new Date().toDateString();
-  const ref=timeToSec(ti.ref);
-  ti.cdTarget=(ref!==null?ref:ti.cdStartedAt)+lRec(ti);
-  lSave(); tickLead(); requestWake();
+  const st=nowSec(), ref=timeToSec(ti.ref);
+  lRun(lCdOp(ti.uid, {cdStartedAt:st, cdFrozen:null, cdDay:new Date().toDateString(), cdTarget:(ref!==null?ref:st)+lRec(ti)}));
+  requestWake();
 };
 $('lAdd').onclick=()=>openL(-1);
 $('lEdit').onclick=()=>{ if(lTIs.length) openL(lSel); };
 $('lDel').onclick=()=>{
   if(!lTIs.length || !confirm(t('confirmDel',leadName(lCur())))) return;
-  lTIs.splice(lSel,1); lSel=Math.max(0,Math.min(lSel,lTIs.length-1)); if(!lTIs.length) lNext=1;
+  const uid=lCur().uid;
+  lRun(()=>{ const i=lTIs.findIndex(o=>o.uid===uid); if(i<0) return;
+    lTIs.splice(i,1); if(lSel>i) lSel--; lSel=Math.max(0,Math.min(lSel,lTIs.length-1)); if(!lTIs.length) lNext=1; });
   if(wakeLock && !lTIs.some(t=>t.cdTarget!==null)){ wakeLock.release(); wakeLock=null; }
-  calcLead();
 };
 $('lReset').onclick=()=>{
   if(!confirm(t('confirmResetLead'))) return;
-  lTIs=[]; lNext=1; lSel=0;
+  lRun(()=>{ lTIs=[]; lNext=1; lSel=0; });
   if(wakeLock){ wakeLock.release(); wakeLock=null; }
-  calcLead();
 };
 ['lHolds','lRef','lPos','lBib','lRoute'].forEach(id=>$(id).addEventListener('input',()=>{ lReadForm(); lRenderForm(); }));
-$('lGap').addEventListener('input',calcLead);
+$('lGap').addEventListener('input',()=>{ const v=$('lGap').value; lRun(()=>{ $('lGap').value=v; }); });
 
 /* =========================================================
    BOULDER
@@ -1077,7 +1178,7 @@ let bState=Object.assign({format:'fix'}, store.get('boulderState',{}));
    Ergebnisse sind „fix“: Ändert/löscht man einen TI, bleiben die Slots der anderen unverändert.
    Nur bei geänderten Rundeneinstellungen wird alles neu berechnet (in Eingabereihenfolge = Vorrang). */
 // Neuer TI: alle Felder leer (Boulder nicht gewählt, keine Restzeit, keine Startzeit)
-const newBTI=no=>({no, B:null, remain:'', resolved:false, gap:2, t0:'', pos:'', bib:'', course:'A', late:false, res:null});
+const newBTI=no=>({no, uid:newUid(), B:null, remain:'', resolved:false, gap:2, t0:'', pos:'', bib:'', course:'A', late:false, res:null});
 // Gespeichertes Ergebnis prüfen. G = Lücke an B1 (null, wenn der TI einen schon freien Slot nutzt), sid = Slot-Kennung
 function cleanRes(r){
   const int=v=>Number.isInteger(v);
@@ -1087,10 +1188,9 @@ function cleanRes(r){
   return {P:r.P, t:r.t, s0:r.s0, G:r.G, R:r.R, k:r.k, L:r.L, scen1:!!r.scen1, reuse:!!r.reuse,
     sid:int(r.sid)?r.sid:null, reuseSid:int(r.reuseSid)?r.reuseSid:null, reuseNo:int(r.reuseNo)?r.reuseNo:null, seq:int(r.seq)?r.seq:0, notes:r.notes.filter(okNote)};
 }
-let bTIs=store.get('boulderTIs',null);
-if(!Array.isArray(bTIs)) bTIs=[];
-bTIs=bTIs.filter(t=>t&&typeof t==='object').map((t,i)=>{
-  const n=newBTI(Number.isInteger(t.no)&&t.no>0?t.no:i+1);
+// Gespeicherte (oder von einem verbundenen Gerät empfangene) Boulder-TIs prüfen
+const parseBTIs=raw=>(Array.isArray(raw)?raw:[]).filter(t=>t&&typeof t==='object').map((t,i)=>{
+  const n=newBTI(Number.isInteger(t.no)&&t.no>0?t.no:i+1); if(uidOk(t.uid)) n.uid=t.uid;
   n.B=t.B==null||t.B===''?null:Math.min(8,Math.max(1,Math.floor(+t.B||1))); n.remain=typeof t.remain==='string'?t.remain.slice(0,8):'';
   n.resolved=!!t.resolved; n.gap=t.gap===1?1:2; n.t0=timeStr(t.t0); n.pos=posStr(t.pos); n.bib=bibStr(t.bib); n.course=t.course==='B'?'B':'A';
   n.decidedAt=Number.isFinite(t.decidedAt)?t.decidedAt:null;
@@ -1102,13 +1202,15 @@ bTIs=bTIs.filter(t=>t&&typeof t==='object').map((t,i)=>{
   return n;
 // Leere TIs aus älteren Versionen (vor dem Anlegen per Fenster) verwerfen
 }).filter(t=>t.pos || t.B || t.bib || t.t0);
+let bTIs=parseBTIs(store.get('boulderTIs',null));
 let bNext=Math.max(0,...bTIs.map(t=>t.no))+1;
 let bSel=Math.max(0, Math.min(store.get('boulderSel',0), bTIs.length-1));
 const bCur=()=>bTIs[bSel];
 /* Geister-Slots: Wird ein TI geändert oder gelöscht, dessen Slot von einem anderen TI mitgenutzt wird,
    bleibt der alte Slot (seine Lücke an B1) als „Geist“ bestehen – sonst verlöre der andere TI seinen Platz. */
-let bGhosts=(store.get('boulderGhosts',[])||[]).filter(g=>g&&typeof g==='object').map(g=>({no:Number.isInteger(g.no)?g.no:0, ghost:true,
+const parseGhosts=raw=>(Array.isArray(raw)?raw:[]).filter(g=>g&&typeof g==='object').map(g=>({no:Number.isInteger(g.no)?g.no:0, uid:uidOk(g.uid)?g.uid:'g'+newUid(), ghost:true,
   B:Math.min(8,Math.max(1,Math.floor(+g.B||1))), course:g.course==='B'?'B':'A', pos:'', bib:bibStr(g.bib), t0:timeStr(g.t0), res:cleanRes(g.res)})).filter(g=>g.res && g.res.G!==null);
+let bGhosts=parseGhosts(store.get('boulderGhosts',[]));
 let bSid=Math.max(store.get('boulderSid',1)||1, ...bTIs.concat(bGhosts).map(t=>t.res&&t.res.sid||0).map(x=>x+1));
 // Reihenfolge der Berechnung (seq): welche Lücken beim Berechnen eines Slots schon eingeplant waren
 let bSeq=Math.max(0, ...bTIs.concat(bGhosts).map(t=>t.res&&t.res.seq||0));
@@ -1128,7 +1230,7 @@ function needsGap(g){
   const two=$('bPreset').value==='jq';
   return bTIs.some(q=>q.no!==g.no && q.res && q.res.P && (!two || q.course===g.course) && (q.res.s0>x.G || (x.seq && q.res.seq>x.seq)));
 }
-const ghostOf=t=>({no:t.no, ghost:true, B:t.B, course:t.course, pos:'', bib:t.bib, t0:t.t0, shift:t.shift||0, res:t.res});
+const ghostOf=t=>({no:t.no, uid:t.uid, ghost:true, B:t.B, course:t.course, pos:'', bib:t.bib, t0:t.t0, shift:t.shift||0, res:t.res});
 function pruneGhosts(){ bGhosts=bGhosts.filter(needsGap); }
 const bSave=()=>{ store.set('boulderTIs',bTIs); store.set('boulderSel',bSel); store.set('boulderGhosts',bGhosts); store.set('boulderSid',bSid); };
 
@@ -1312,13 +1414,23 @@ function timeOf(a, ti, S){
 
 /* ---------- Formular ---------- */
 function setFormat(f){ bState.format=f; store.set('boulderState',{format:f}); document.querySelectorAll('#bFormat button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===f)); }
-document.querySelectorAll('#bFormat button').forEach(b=>b.onclick=()=>{ setFormat(b.dataset.v); renderBoulder(); });
+document.querySelectorAll('#bFormat button').forEach(b=>b.onclick=()=>{ const f=b.dataset.v; bRun(()=>{ setFormat(f); return []; }); });
 $('bPreset').onchange=()=>{ const p=presets[$('bPreset').value]; if(p){ setFormat(p.f); $('bN').value=p.n; $('bRot').value=p.r; } settingsChanged(); };
+/* Änderungen laufen als „Operation“ (siehe lRun): op() liefert die neu berechneten TIs für die Warnung. */
+function bRun(op){ const f=op()||[]; bSave(); renderBoulder(); if(!czReplaying) warnRecalc(f); czCommit('B', op); }
+const bInputs=()=>{ const S=bSettings(); return {preset:$('bPreset').value,n:S.N,rot:$('bRot').value,change:S.change,p:S.p,a:S.A}; };
+function bSetInputs(bi){
+  $('bPreset').value=(presets[bi.preset]||bi.preset==='c')?bi.preset:'c'; $('bN').value=bi.n; $('bRot').value=bi.rot; $('bChange').value=bi.change;
+  $('bRestRot').checked=bi.p!==1; $('bAth').value=posStr(bi.a);
+}
 function settingsChanged(){
-  const S=bSettings();
-  store.set('boulderInputs',{preset:$('bPreset').value,n:S.N,rot:$('bRot').value,change:S.change,p:S.p,a:S.A});
-  bTIs.forEach(t=>{ if(t.B>S.N) t.B=S.N; });
-  recomputeAll(); bSave(); renderBoulder();
+  const v=bInputs();
+  bRun(()=>{
+    bSetInputs(v); const S=bSettings();
+    store.set('boulderInputs',v);
+    bTIs.forEach(t=>{ if(t.B>S.N) t.B=S.N; });
+    recomputeAll(); return [];
+  });
 }
 /* ---------- Eingabefenster: Ein TI wird erst mit „TI anlegen“ bzw. „Speichern“ übernommen und berechnet ---------- */
 let bDraft=null, bDraftIdx=-1;
@@ -1353,32 +1465,36 @@ function renderBForm(){
   $('bPrev').textContent = r && r.P ? `${t('preview')}: ${r.scen1?t('nextInt'):t('plusK',r.k)}${r.reuse?' · '+t('gapReuse',r.reuseNo):''}${d.shift?' · '+t('shiftShort',d.shift):''}` : '';
   const oc=r && r.P ? orderConflict(d, r.P, ctx.filter(o=>o.res && o.res.P && (!S.two || o.course===d.course))) : null;
   $('bErr').textContent = oc ? t('orderNote', tiName(oc), oc.pos, d.pos) : ''; $('bErr').classList.toggle('hidden', !oc);
+  czWhoRender('B');
 }
 function openB(idx){
   bDraftIdx=idx;
   const cur=bCur();
   bDraft = idx<0 ? Object.assign(newBTI(bNext), {course:cur?cur.course:'A'}) : {...bTIs[idx], res:null};
-  bLateAsked=''; bLoadForm(); renderBForm(); $('bErr').classList.add('hidden');
+  bLateAsked=''; czAuto={pos:false,bib:false}; bLoadForm(); renderBForm(); $('bErr').classList.add('hidden');
   try{ $('bDlg').showModal(); }catch(e){ $('bDlg').setAttribute('open',''); }
   $('bDlg').scrollTop=0;
 }
 $('bDlg').addEventListener('close',()=>{ bDraft=null; });
 $('bCancel').onclick=()=>$('bDlg').close();
 $('bOk').onclick=()=>{
-  const d=bDraft; if(!d) return;
-  if(!d.pos || !d.B){ $('bErr').textContent=t('needPosB'); $('bErr').classList.remove('hidden'); return; }
-  if(!timeStr(d.t0)){ $('bErr').textContent=t('needT0'); $('bErr').classList.remove('hidden'); $('bT0').focus(); return; }
-  let f, t0new;
-  if(bDraftIdx<0){
-    d.res=null; d.shift=computeShift(d, allSlots()); bTIs.push(d); bNext=Math.max(bNext,d.no+1); bSel=bTIs.length-1;
-    t0new=!!d.t0; recomputeOne(bSel); f=repairStale(d.no);
-  } else {
-    const ti=bTIs[bDraftIdx]; t0new=ti.t0!==d.t0;
-    B_FIELDS.forEach(k=>ti[k]=d[k]); ti.shift=computeShift(ti, allSlots());
-    bSel=bDraftIdx; recomputeOne(bSel); f=repairStale(ti.no);
-  }
+  const d0=bDraft; if(!d0) return;
+  if(!d0.pos || !d0.B){ $('bErr').textContent=t('needPosB'); $('bErr').classList.remove('hidden'); return; }
+  if(!timeStr(d0.t0)){ $('bErr').textContent=t('needT0'); $('bErr').classList.remove('hidden'); $('bT0').focus(); return; }
+  const old=bTIs.find(o=>o.uid===d0.uid), t0new=old ? old.t0!==d0.t0 : !!d0.t0, draft={...d0, res:null};
+  $('bDlg').close();
   if(t0new){ bOffset=0; requestWake(); }
-  $('bDlg').close(); bSave(); renderBoulder(); warnRecalc(f);
+  // Neu (oder auf einem anderen Gerät inzwischen gelöscht): mit der nächsten freien Nummer anlegen
+  bRun(()=>{
+    const d={...draft}, i=bTIs.findIndex(o=>o.uid===d.uid);
+    if(i<0){
+      d.no=bNext; d.res=null; d.shift=computeShift(d, allSlots()); bTIs.push(d); bNext=Math.max(bNext,d.no+1); bSel=bTIs.length-1;
+      recomputeOne(bSel); return repairStale(d.no);
+    }
+    const ti=bTIs[i];
+    B_FIELDS.forEach(k=>ti[k]=d[k]); ti.shift=computeShift(ti, allSlots());
+    bSel=i; recomputeOne(bSel); return repairStale(ti.no);
+  });
 };
 // Sicherheitsnetz: Passt das gespeicherte TI-Intervall eines anderen TI nicht mehr zur aktuellen Startliste
 // (z. B. weil ein älterer TI korrigiert oder gelöscht wurde), wird dieser TI neu berechnet und deutlich markiert.
@@ -1447,15 +1563,19 @@ $('bEdit').onclick=()=>{ if(bTIs.length) openB(bSel); };
 $('bDel').onclick=()=>{
   if(!bTIs.length) return;
   if(!confirm(bTIs.length<2 ? t('confirmDel',tiName(bCur())) : t('confirmDelMulti',tiName(bCur())))) return;
-  const gone=bCur();
-  // Wird seine Lücke noch gebraucht (Slot mitgenutzt oder spätere TI-Athleten starten danach), bleibt sie als Geist bestehen
-  if(bTIs.length<2){ bTIs=[]; bNext=1; bSel=0; bOffset=0; bGhosts=[]; }
-  else { if(needsGap(ghostOf(gone))) bGhosts.push(ghostOf(gone)); bTIs.splice(bSel,1); bSel=Math.max(0,Math.min(bSel,bTIs.length-1)); }
-  pruneGhosts(); const f=repairStale(gone.no); bSave(); renderBoulder(); warnRecalc(f);
+  const uid=bCur().uid;
+  bRun(()=>{
+    const i=bTIs.findIndex(o=>o.uid===uid); if(i<0) return [];
+    const gone=bTIs[i];
+    // Wird seine Lücke noch gebraucht (Slot mitgenutzt oder spätere TI-Athleten starten danach), bleibt sie als Geist bestehen
+    if(bTIs.length<2){ bTIs=[]; bNext=1; bSel=0; bOffset=0; bGhosts=[]; }
+    else { if(needsGap(ghostOf(gone))) bGhosts.push(ghostOf(gone)); bTIs.splice(i,1); if(bSel>i) bSel--; bSel=Math.max(0,Math.min(bSel,bTIs.length-1)); }
+    pruneGhosts(); return repairStale(gone.no);
+  });
 };
 $('bReset').onclick=()=>{
   if(!confirm(t('confirmReset'))) return;
-  bTIs=[]; bNext=1; bSel=0; bGhosts=[]; bOffset=0; bSave(); renderBoulder();
+  bRun(()=>{ bTIs=[]; bNext=1; bSel=0; bGhosts=[]; bOffset=0; return []; });
 };
 
 /* ---------- Anzeige ---------- */
@@ -1668,19 +1788,387 @@ $('bCdPlus').onclick=()=>bShift(15);
 $('bCdSetT0').onclick=()=>{ if(!bTIs.length) return; openB(bSel); tpOpen($('bT0')); };
 setInterval(()=>{ if(!document.hidden && !$('boulder').classList.contains('hidden')) bTick(); },500);
 
+/* =========================================================
+   CALLZONE-MANAGEMENT (optional; Wunsch des Projektinhabers 11.12.2026)
+   Verbinden wie ein Benutzerkonto: Session (Link/ID) + Host-Passwort → hostKey (das Passwort wird nicht gespeichert).
+   1) Gemeinsamer Stand: Alle Geräte mit derselben Runde rechnen mit denselben TIs. Der Server speichert den Stand
+      mit Version; ändern zwei Geräte gleichzeitig, wiederholt das spätere seine Operationen auf dem neuen Stand.
+   2) Startliste: Name zur Startnummer, Startnummer ↔ Startposition ergänzen, Lead: gemessener Takt.
+   3) „An Callzone senden“ (nur per Button): die berechneten Einträge gehen an die Anzeigen der Callzone.
+   Ohne Verbindung gibt es keine einzige Anfrage – der Rechner funktioniert wie bisher.
+   ========================================================= */
+const CZ_BASE=String(store.get('czBase',null)||'https://callzone-management.onrender.com').replace(/\/$/,'');
+let CZ=(()=>{
+  const c=store.get('cz',null); if(!c||typeof c!=='object'||!/^[a-z2-9]{8}$/.test(c.sid||'')) return null;
+  const r=x=>x&&/^\d{1,12}$/.test(String(x.id))?{id:String(x.id),name:String(x.name||'').slice(0,80)}:null;
+  const sy=x=>({v:Number.isFinite(x&&x.v)?x.v:0, dirty:!!(x&&x.dirty)});
+  return {sid:c.sid, key:typeof c.key==='string'&&/^[0-9a-f]{64}$/.test(c.key)?c.key:null,
+    rounds:{L:r(c.rounds&&c.rounds.L), B:r(c.rounds&&c.rounds.B)}, sync:{L:sy(c.sync&&c.sync.L), B:sy(c.sync&&c.sync.B)}};
+})();
+const czSaveCfg=()=>{ if(CZ) store.set('cz',CZ); else { try{ localStorage.removeItem('ti.cz'); localStorage.removeItem('ti.czCtx'); }catch(e){} } };
+// Je Disziplin: {round, name, hash, blocks:[{course, routes, athletes:[{pos,id,bib,first,last}]}], tempo, wall}
+let czCtx=(()=>{ const c=store.get('czCtx',null); return c&&typeof c==='object'&&!Array.isArray(c)?c:{}; })();
+const czOps={L:[],B:[]}, czQ={L:Promise.resolve(),B:Promise.resolve()}, czPend={L:0,B:0}, czSendErr={L:[],B:[]}, czSending={L:false,B:false};
+let czReplaying=false, czRounds=null, czNet='', czNames=null, czAuto={pos:false,bib:false};
+// czNet: '' (ok) | 'off' (nicht erreichbar) | 'auth' (Passwort erneut nötig) | 'gone' (Session gibt es nicht mehr)
+const czOn=d=>!!(CZ && CZ.key && CZ.rounds[d]);
+const czCtxOf=d=>{ const c=czCtx[d]; return czOn(d) && c && c.round===CZ.rounds[d].id ? c : null; };
+
+async function czFetch(method, path, body, ms=15000){
+  if(!CZ) return {status:0};
+  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(), ms);
+  try{
+    const r=await fetch(`${CZ_BASE}/api/session/${encodeURIComponent(CZ.sid)}${path}`, {method, signal:ctl.signal, cache:'no-store', referrerPolicy:'no-referrer',
+      headers:{'Content-Type':'application/json', ...(CZ.key&&path!=='/login'?{Authorization:'Bearer '+CZ.key}:{})}, body:body===undefined?undefined:JSON.stringify(body)});
+    let json=null; try{ json=await r.json(); }catch(e){}
+    if(path!=='/login'){
+      if(r.status===403 && CZ.key){ CZ.key=null; czNet='auth'; czSaveCfg(); }
+      else if(r.status===404 && json && json.error==='Session not found') czNet='gone';
+      else if(r.status && r.status<500) czNet='';
+    }
+    return {status:r.status, json};
+  }catch(e){ if(path!=='/login') czNet='off'; return {status:0}; }
+  finally{ clearTimeout(tm); }
+}
+// Pro Disziplin läuft immer nur ein Schritt (Abfrage, Hochladen) gleichzeitig
+function czEnqueue(d, fn){ czPend[d]++; czQ[d]=czQ[d].then(fn).catch(e=>console.warn(e)).finally(()=>{ czPend[d]--; }); return czQ[d]; }
+const czHasLocal=d=>d==='L' ? lTIs.length>0 : bTIs.length>0 || bGhosts.length>0;
+const czData=d=>d==='L' ? {tis:lTIs, next:lNext, gap:$('lGap').value}
+  : {tis:bTIs, ghosts:bGhosts, sid:bSid, next:bNext, inputs:bInputs(), format:bState.format};
+
+// Stand eines anderen Geräts übernehmen (geprüft wie gespeicherte Daten; Auswahl und Countdown-Verschiebung bleiben lokal)
+function czApply(d, data){
+  data=data&&typeof data==='object'?data:{};
+  if(d==='L'){
+    const sel=lCur()&&lCur().uid;
+    lTIs=parseLTIs(data.tis);
+    lNext=Math.max(Number.isInteger(data.next)?data.next:1, 1, ...lTIs.map(x=>x.no+1));
+    if(+data.gap>0) $('lGap').value=+data.gap;
+    lSel=Math.max(0, lTIs.findIndex(o=>o.uid===sel));
+    calcLead(); if(lDraft) lRenderForm();
+  } else {
+    const sel=bCur()&&bCur().uid;
+    if(data.inputs&&typeof data.inputs==='object'){ bSetInputs(data.inputs); store.set('boulderInputs', bInputs()); }
+    if(data.format==='fix'||data.format==='max') setFormat(data.format);
+    bTIs=parseBTIs(data.tis); bGhosts=parseGhosts(data.ghosts);
+    bSid=Math.max(Number.isInteger(data.sid)?data.sid:1, 1, ...bTIs.concat(bGhosts).map(x=>(x.res&&x.res.sid||0)+1));
+    bSeq=Math.max(0, ...bTIs.concat(bGhosts).map(x=>x.res&&x.res.seq||0));
+    bNext=Math.max(Number.isInteger(data.next)?data.next:1, 1, ...bTIs.map(x=>x.no+1));
+    const S=bSettings(); bTIs.forEach(x=>{ if(!x.res) x.res=withSid(computeTI(x, ctxFor(x), S, x.gap, decided(x)), null); });
+    bSel=Math.max(0, bTIs.findIndex(o=>o.uid===sel));
+    bSave(); renderBoulder(); if(bDraft) renderBForm();
+  }
+}
+// Fremden Stand übernehmen und die eigenen, noch nicht übertragenen Änderungen darauf wiederholen
+function czRebase(d, st){
+  czReplaying=true;
+  try{ czApply(d, st.data); CZ.sync[d].v=st.version; czOps[d].forEach(op=>{ try{ op(); }catch(e){ console.warn(e); } }); }
+  finally{ czReplaying=false; }
+  if(d==='L') calcLead(); else { bSave(); renderBoulder(); }
+}
+async function czPush(d){
+  for(let i=0;i<5;i++){
+    if(!czOn(d)) return;
+    const sy=CZ.sync[d], rid=CZ.rounds[d].id;
+    const r=await czFetch('PUT', `/rechner/${rid}/state`, {disc:d, baseVersion:sy.v||0, data:czData(d)});
+    if(!czOn(d) || CZ.rounds[d].id!==rid) return;
+    if(r.status===200 && r.json){ sy.v=r.json.version; sy.dirty=false; czOps[d]=[]; czSaveCfg(); czRenderAll(); return; }
+    if(r.status===409 && r.json){
+      if(!r.json.version){ sy.v=0; continue; }               // Server neu gestartet: eigenen Stand wieder hochladen
+      if(!czOps[d].length){ await czConflict(d, r.json); return; }
+      czRebase(d, r.json); continue;
+    }
+    czSaveCfg(); czRenderAll(); return;                        // nicht erreichbar: die Abfrage alle 5 s holt es nach
+  }
+}
+function czAsk(title, text, a, b){
+  return new Promise(res=>{
+    const dl=$('czAskDlg'); $('czAskT').textContent=title; $('czAskP').textContent=text; $('czAskA').textContent=a; $('czAskB').textContent=b;
+    const done=v=>{ dl.close(); res(v); };
+    $('czAskA').onclick=()=>done('a'); $('czAskB').onclick=()=>done('b'); dl.oncancel=e=>e.preventDefault();
+    try{ dl.showModal(); }catch(e){ res(confirm(title+'\n\n'+text+'\n\nOK = '+a)?'a':'b'); }
+  });
+}
+// Gerät hat Änderungen, die nicht mehr als Operation vorliegen (z. B. nach Neuladen oder beim ersten Verbinden), und die Callzone hat einen anderen Stand
+async function czConflict(d, st){
+  const mine=czData(d).tis||[], theirs=(st.data&&st.data.tis)||[];
+  if(JSON.stringify(mine)===JSON.stringify(theirs)){ CZ.sync[d]={v:st.version, dirty:false}; czSaveCfg(); czRenderAll(); return; }
+  const ans=await czAsk(t('czConfT'), t('czConfP', mine.length, theirs.length, CZ.rounds[d].name), t('czConfA'), t('czConfB'));
+  if(!czOn(d)) return;
+  if(ans==='a'){ czApply(d, st.data); CZ.sync[d]={v:st.version, dirty:false}; czOps[d]=[]; czSaveCfg(); czRenderAll(); }
+  else { CZ.sync[d]={v:st.version, dirty:true}; czSaveCfg(); await czPush(d); }
+}
+// Nach jeder Änderung: Operation merken und den neuen Stand hochladen
+function czCommit(d, op){
+  if(czReplaying || !czOn(d)) return;
+  czOps[d].push(op); CZ.sync[d].dirty=true; czSaveCfg();
+  czEnqueue(d, ()=>czPush(d)); czRenderAll();
+}
+async function czPoll(d){
+  if(!czOn(d)) return;
+  const rid=CZ.rounds[d].id, sy=CZ.sync[d], old=czCtxOf(d), c=old?{...old}:{round:rid};
+  const r=await czFetch('GET', `/rechner/${rid}?disc=${d}&v=${sy.v||''}&h=${c.hash||''}`, undefined, czNet==='off'||!c.hash?60000:15000);
+  if(!czOn(d) || CZ.rounds[d].id!==rid){ czRenderAll(); return; }
+  if(r.status!==200 || !r.json){ czRenderAll(); return; }
+  const j=r.json, newList=!!j.blocks;
+  if(Array.isArray(j.blocks)) c.blocks=j.blocks;
+  if(j.hash) c.hash=j.hash;
+  c.tempo=Array.isArray(j.tempo)?j.tempo:[]; c.wall=Array.isArray(j.wall)?j.wall:[]; c.name=j.round&&j.round.name||c.name;
+  czCtx[d]=c; store.set('czCtx', czCtx);
+  if(newList){ czNames=null; calcLead(); renderBoulder(); }
+  const st=j.state||{version:0};
+  if(!st.version){ if(sy.dirty || czHasLocal(d) || sy.v){ sy.dirty=true; sy.v=0; await czPush(d); } }
+  else if(!st.unchanged && st.version!==sy.v){
+    if(!sy.dirty){ czApply(d, st.data); sy.v=st.version; czSaveCfg(); }
+    else if(czOps[d].length){ czRebase(d, st); await czPush(d); }
+    else await czConflict(d, st);
+  } else if(sy.dirty) await czPush(d);
+  czAutoFill(d);
+  if(d==='L') calcLead();
+  czRenderAll();
+}
+function czPollAll(){ if(!CZ || !CZ.key) return; ['L','B'].forEach(d=>{ if(czOn(d) && !czPend[d]) czEnqueue(d, ()=>czPoll(d)); }); }
+setInterval(()=>{ if(!document.hidden) czPollAll(); }, 5000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) czPollAll(); });
+window.addEventListener('online', czPollAll);
+
+/* ---------- Startliste: Namen und Ergänzen ---------- */
+function czLast(bib){
+  if(!CZ || !bib) return '';
+  if(!czNames){ czNames=new Map(); ['L','B'].forEach(d=>{ const c=czCtxOf(d); (c&&c.blocks||[]).forEach(b=>b.athletes.forEach(a=>{
+    if(a.bib && !czNames.has(a.bib.toLowerCase())) czNames.set(a.bib.toLowerCase(), a.last||a.first||''); })); }); }
+  return czNames.get(String(bib).toLowerCase())||'';
+}
+// Block (Kurs bzw. Route) zu einem TI
+function czBlock(d, o){
+  const c=czCtxOf(d); if(!c || !Array.isArray(c.blocks) || !c.blocks.length) return null;
+  if(d==='B') return c.blocks.length===1 ? c.blocks[0] : bSettings().two ? c.blocks.find(b=>b.course===(o.course||'A'))||null : null;
+  const want=routeStr(o.route).toLowerCase();
+  return want ? c.blocks.find(b=>b.routes[0].name.toLowerCase()===want)||null : c.blocks.length===1 ? c.blocks[0] : null;
+}
+const czAthName=a=>(a.bib?'#'+a.bib+' ':'')+[a.last,a.first].filter(Boolean).join(' ');
+function czWho(d, o){
+  const c=czCtxOf(d); if(!c || !c.blocks) return null;
+  const bl=czBlock(d,o);
+  if(!bl) return d==='L' ? {text:t('czRouteHint', c.blocks.map(b=>b.routes[0].name).join(', '))} : null;
+  const pos=posInt(o.pos), bib=bibStr(o.bib).toLowerCase();
+  const byPos=pos?bl.athletes.find(a=>a.pos===pos):null, byBib=bib?bl.athletes.find(a=>a.bib&&a.bib.toLowerCase()===bib):null;
+  if(byPos && byBib && byPos!==byBib) return {warn:true, text:t('czMismatch', o.bib, byBib.pos, pos)};
+  const a=byPos||byBib;
+  if(a) return {text:t('czPosIs', a.pos, czAthName(a))};
+  if(pos) return {warn:true, text:t('czNoPos', pos)};
+  if(bib) return {warn:true, text:t('czNoBib', o.bib)};
+  return null;
+}
+// Startnummer ↔ Startposition ergänzen (selbst getippte Werte werden nie überschrieben)
+function czFill(d, src){
+  const o=d==='L'?lDraft:bDraft; if(!o) return; const bl=czBlock(d,o); if(!bl) return;
+  const pos=posInt(o.pos), bib=bibStr(o.bib).toLowerCase();
+  if(src==='bib'){
+    const a=bib?bl.athletes.find(x=>x.bib&&x.bib.toLowerCase()===bib):null;
+    if(a && (!o.pos || czAuto.pos)){ o.pos=String(a.pos); czAuto.pos=true; $(d==='L'?'lPos':'bPos').value=o.pos; }
+  } else if(pos && (!o.bib || czAuto.bib)){
+    const a=bl.athletes.find(x=>x.pos===pos), nb=a&&a.bib?bibStr(a.bib):'';
+    if(nb){ o.bib=nb; czAuto.bib=true; $(d==='L'?'lBib':'bBib').value=nb; }
+  }
+}
+function czWhoRender(d){
+  const el=$(d==='L'?'lWho':'bWho'), o=d==='L'?lDraft:bDraft, w=o?czWho(d,o):null;
+  el.textContent=w?w.text:''; el.classList.toggle('hidden', !w); el.classList.toggle('warn', !!(w&&w.warn));
+  if(d==='L'){ const m=o?czTempoSec(o):null; $('lGapMeas').textContent=m?t('czTempoHint', fmtMS(m)):''; $('lGapMeas').classList.toggle('hidden', !m); }
+}
+// „Athleten in der Startliste“ einmal aus der Startliste vorschlagen – nur solange es noch keinen TI gibt (sonst änderten sich fixe Ergebnisse)
+function czAutoFill(d){
+  const c=czCtxOf(d); if(d!=='B' || !c || !c.blocks || c.athFilled) return;
+  c.athFilled=true; store.set('czCtx', czCtx);
+  if($('bAth').value || bTIs.length || bGhosts.length || bState.format!=='fix' || !c.blocks[0].athletes.length) return;
+  $('bAth').value=c.blocks[0].athletes.length; settingsChanged();
+}
+// Lead: gemessener Takt (Sekunden pro Athlet) der Route des TI
+function czTempoSec(o){
+  const c=czCtxOf('L'); if(!c || !Array.isArray(c.tempo)) return null;
+  const ok=c.tempo.filter(x=>Number.isFinite(x.sec) && x.sec>0); if(!ok.length) return null;
+  const want=routeStr(o&&o.route).toLowerCase(), m=want && ok.find(x=>String(x.name).toLowerCase()===want);
+  return m ? m.sec : ok.length===1 ? ok[0].sec : Math.round(ok.reduce((a,x)=>a+x.sec,0)/ok.length);
+}
+
+/* ---------- „An Callzone senden“ ---------- */
+// Gleiche Form wie canonEntry() im Callzone-Server: daran erkennt der Rechner, ob die Anzeige aktuell ist
+const czCanon=(d,e)=>d==='B'
+  ? {ext:e.ext, course:e.course??null, boulder:e.boulder??null, pos:e.pos??null, bib:e.bib??null, gapOnly:!!e.gapOnly, before:e.before}
+  : {ext:e.ext, route:e.route??'', pos:e.pos??null, bib:e.bib??null, before:e.before};
+function czWall(d){
+  const entries=[], errs=[];
+  if(d==='L'){
+    lTIs.forEach(ti=>{
+      if(ti.holds===null) return;                 // ohne Griffe kein Ergebnis
+      const p=leadPlan(ti), pos=posInt(ti.pos);
+      if(!pos){ errs.push(t('czErrLeadPos', leadName(ti))); return; }
+      entries.push({ext:ti.uid, label:leadName(ti), route:ti.route||'', pos, bib:ti.bib||null, before:{pos:p.recMin===0 ? pos+1 : pos+p.slotsAhead+1}});
+    });
+    return {entries, errs};
+  }
+  if(bState.format!=='fix') return {entries, errs};    // World Series: nichts berechnet
+  const S=bSettings(), slots=allSlots(), extOf=o=>o.ghost?`${o.uid}.${o.res.sid}`:o.uid;
+  // Geister-Slot, dessen Lücke noch zählt → Eintrag „TI: kein Athlet“
+  const gapGhost=o=>o.ghost && o.res && o.res.P && o.res.G!==null && !o.res.reuse && !isEnd(o,S);
+  const list=[...bTIs.filter(o=>o.res), ...bGhosts.filter(gapGhost)]
+    .sort((a,b)=>(a.res.reuse?1e9:a.res.G)-(b.res.reuse?1e9:b.res.G) || a.no-b.no);
+  for(const o of list){
+    const course=S.two?o.course:null;
+    if(o.ghost){ entries.push({ext:extOf(o), label:t('czGapLabel', o.no), course, boulder:null, pos:null, bib:null, gapOnly:true, before:{pos:vorPos(o,S)}}); continue; }
+    if(!o.res.P || !posInt(o.pos) || !o.B){ errs.push(t('czErrPos', tiName(o))); continue; }
+    let before;
+    if(o.res.reuse){
+      const own=slots.find(q=>q.res && !q.res.reuse && q.res.G!==null && q.res.sid===o.res.reuseSid);
+      before = own && (!own.ghost || gapGhost(own)) ? {reuse:extOf(own)} : {end:true};
+    } else before = isEnd(o,S) ? {end:true} : {pos:vorPos(o,S)};
+    entries.push({ext:o.uid, label:tiName(o), course, boulder:o.B, pos:+o.pos, bib:o.bib||null, gapOnly:false, before});
+  }
+  return {entries, errs};
+}
+function czDiff(d, entries, wall){
+  const want=new Map(entries.map(e=>[e.ext, JSON.stringify(czCanon(d,e))])); let n=0;
+  want.forEach((v,k)=>{ const w=wall.find(x=>x.ext===k); if(!w || w.rin!==v) n++; });
+  wall.forEach(w=>{ if(!w.done && !want.has(w.ext)) n++; });
+  return n;
+}
+async function czSend(d){
+  if(!czOn(d) || czSending[d]) return;
+  const {entries, errs}=czWall(d);
+  if(errs.length){ czSendErr[d]=errs; czRenderAll(); return; }
+  czSending[d]=true; czSendErr[d]=[]; czRenderAll();
+  const rid=CZ.rounds[d].id;
+  const r=await czFetch('PUT', `/rechner/${rid}/wall`, {disc:d, entries}, 60000);
+  czSending[d]=false;
+  if(r.status===200 && r.json){ const c=czCtxOf(d); if(c){ c.wall=r.json.wall; store.set('czCtx', czCtx); } }
+  else if(r.json && Array.isArray(r.json.errors)) czSendErr[d]=r.json.errors.map(e=>`${e.label?e.label+': ':''}${LANG==='de'?e.de:e.en}`);
+  else czSendErr[d]=[r.status===0 ? t('czOffline') : (r.json&&r.json.error)||('Error '+r.status)];
+  czRenderAll();
+}
+$('lCzSend').onclick=()=>czSend('L');
+$('bCzSend').onclick=()=>czSend('B');
+
+/* ---------- Anzeige: Fußzeile und Zeile in der Übersichtskarte ---------- */
+function czRenderStatus(d){
+  const k=d==='L'?'l':'b', row=$(k+'Cz'), err=$(k+'CzErr'), on=czOn(d), c=czCtxOf(d), wall=c&&c.wall;
+  const show=on && (czHasLocal(d) || !!(wall && wall.some(w=>!w.done)));
+  row.classList.toggle('hidden', !show);
+  const msgs=show?czSendErr[d]:[];
+  err.innerHTML=msgs.map(esc).join('<br>'); err.classList.toggle('hidden', !msgs.length);
+  if(!show) return;
+  const {entries}=czWall(d);
+  let txt, ok=false, can=!czSending[d];
+  if(czSending[d]) txt=t('czSending');
+  else if(czNet==='auth') { txt=t('czAuth'); can=false; }
+  else if(czNet==='gone') txt=t('czGone');
+  else if(czNet==='off') txt=t('czOffline');
+  else if(!wall) txt=t('czLoading');
+  else { const n=czDiff(d, entries, wall); ok=!n; txt=n?t('czPending', n):t('czUpToDate'); }
+  if(CZ.sync[d].dirty && czNet) txt+=' · '+t('czUnsynced');
+  $(k+'CzTxt').textContent=txt; $(k+'CzTxt').classList.toggle('ok', ok);
+  $(k+'CzSend').disabled=!can;
+}
+function czRenderFoot(){
+  const a=$('czLink');
+  a.textContent = !CZ ? t('czConnect') : !CZ.key ? t('czReauth') : t('czFoot', CZ.sid)+(czNet==='off'?' · ⚠ '+t('czUnreach'):czNet==='gone'?' · ⚠ '+t('czGoneShort'):'');
+}
+function czRenderAll(){ czRenderFoot(); czRenderStatus('L'); czRenderStatus('B'); if(lDraft) czWhoRender('L'); if(bDraft) czWhoRender('B'); }
+
+/* ---------- Verbindungsfenster ---------- */
+const czParseSid=v=>{ v=String(v||'').trim(); let m=/[?&#](?:s|cz)=([a-z2-9]{8})(?![a-z0-9])/i.exec(v); if(m) return m[1].toLowerCase(); m=/^([a-z2-9]{8})$/i.exec(v); return m?m[1].toLowerCase():null; };
+function czErrMsg(m){ $('czErr').textContent=m||''; $('czErr').classList.toggle('hidden', !m); }
+async function czLoadRounds(){
+  const r=await czFetch('GET','/rechner', undefined, 60000);
+  if(r.status===200 && r.json && Array.isArray(r.json.rounds)) czRounds=r.json.rounds.filter(x=>x && /^\d{1,12}$/.test(String(x.id))).map(x=>({id:String(x.id), name:String(x.name||'').slice(0,80), discipline:x.discipline}));
+  return r.status;
+}
+function czFillRounds(){
+  $('czWho').textContent=t('czConnected', CZ.sid);
+  [['L','czRoundL','Lead'],['B','czRoundB','Boulder']].forEach(([d,id,disc])=>{
+    const sel=$(id), cur=CZ.rounds[d], list=(czRounds||[]).filter(x=>x.discipline===disc);
+    if(cur && !list.some(x=>x.id===cur.id)) list.unshift({id:cur.id, name:cur.name});
+    sel.innerHTML=`<option value="">${esc(t('czNone'))}</option>`+list.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+    sel.value=cur?cur.id:'';
+  });
+}
+async function czOpen(prefill){
+  const dl=$('czDlg'), logged=!!(CZ && CZ.key);
+  $('czLoginBox').classList.toggle('hidden', logged); $('czRoundBox').classList.toggle('hidden', !logged);
+  $('czGo').classList.toggle('hidden', logged); $('czOff').classList.toggle('hidden', !CZ);
+  czErrMsg('');
+  if(!logged){ $('czSid').value=prefill||(CZ&&CZ.sid)||''; $('czPw').value=''; }
+  else czFillRounds();
+  if(!dl.open){ try{ dl.showModal(); }catch(e){ dl.setAttribute('open',''); } }
+  if(!logged) setTimeout(()=>($('czSid').value?$('czPw'):$('czSid')).focus(), 50);
+  else if(!czRounds){ await czLoadRounds(); if(CZ && CZ.key) czFillRounds(); }
+}
+$('czLink').onclick=e=>{ e.preventDefault(); czOpen(); };
+$('czClose').onclick=()=>$('czDlg').close();
+$('czPw').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('czGo').click(); } });
+$('czGo').onclick=async()=>{
+  const sid=czParseSid($('czSid').value), pw=$('czPw').value;
+  if(!sid) return czErrMsg(t('czBadSid'));
+  if(!pw) return czErrMsg(t('czNeedPw'));
+  const prev=CZ, same=prev && prev.sid===sid;
+  CZ={sid, key:null, rounds:same?prev.rounds:{L:null,B:null}, sync:same?prev.sync:{L:{v:0,dirty:false},B:{v:0,dirty:false}}};
+  $('czGo').disabled=true; $('czGo').textContent=t('czConnecting'); czErrMsg('');
+  const r=await czFetch('POST','/login',{password:pw},70000);
+  $('czGo').disabled=false; $('czGo').textContent=t('czGo');
+  if(r.status===200 && r.json && /^[0-9a-f]{64}$/.test(r.json.hostKey||'')){
+    CZ.key=r.json.hostKey; czNet=''; $('czPw').value=''; czRounds=null; czSaveCfg();
+    await czLoadRounds(); czOpen(); czRenderAll(); czPollAll(); return;
+  }
+  CZ=prev;
+  czErrMsg(r.status===403 ? t('czWrongPw') : r.status===429 ? (r.json&&r.json.error)||t('czWrongPw') : r.status===404 ? t('czNoSession') : t('czOffline'));
+};
+async function czSetRound(d, id){
+  const cur=CZ.rounds[d];
+  if((cur?cur.id:'')===id) return;
+  if(cur && CZ.sync[d].dirty && !confirm(t('czSwitchUnsynced'))){ czFillRounds(); return; }
+  const r=(czRounds||[]).find(x=>x.id===id);
+  // Die TIs der bisherigen Runde liegen in der Callzone – die neue Runde beginnt mit ihrem eigenen Stand
+  if(cur && r){ czReplaying=true; try{ czApply(d, {gap:$('lGap').value, inputs:bInputs(), format:bState.format}); }finally{ czReplaying=false; } }
+  CZ.rounds[d]=r?{id:r.id, name:r.name}:null;
+  CZ.sync[d]={v:0, dirty:!cur && czHasLocal(d)};
+  czOps[d]=[]; czSendErr[d]=[]; delete czCtx[d]; czNames=null; store.set('czCtx', czCtx); czSaveCfg();
+  calcLead(); renderBoulder(); czRenderAll();
+  if(CZ.rounds[d]) czEnqueue(d, ()=>czPoll(d));
+}
+$('czRoundL').onchange=()=>czSetRound('L', $('czRoundL').value);
+$('czRoundB').onchange=()=>czSetRound('B', $('czRoundB').value);
+$('czOff').onclick=()=>{
+  if(CZ && (CZ.sync.L.dirty||CZ.sync.B.dirty) && !confirm(t('czSwitchUnsynced'))) return;
+  CZ=null; czCtx={}; czNames=null; czRounds=null; czNet=''; czOps.L=[]; czOps.B=[]; czSaveCfg();
+  $('czDlg').close(); calcLead(); renderBoulder(); czRenderAll();
+};
+
+// Startnummer ↔ Startposition ergänzen (läuft nach den Listenern der Fenster)
+$('lPos').addEventListener('input',()=>{ czAuto.pos=false; czFill('L','pos'); lReadForm(); lRenderForm(); });
+$('lBib').addEventListener('input',()=>{ czAuto.bib=false; czFill('L','bib'); lReadForm(); lRenderForm(); });
+$('lRoute').addEventListener('input',()=>{ czFill('L', czAuto.pos?'bib':'pos'); lReadForm(); lRenderForm(); });
+$('bPos').addEventListener('input',()=>{ czAuto.pos=false; czFill('B','pos'); czWhoRender('B'); });
+$('bBib').addEventListener('input',()=>{ czAuto.bib=false; czFill('B','bib'); renderBForm(); });
+document.querySelectorAll('#bCourse button').forEach(b=>b.addEventListener('click',()=>{ czFill('B', czAuto.pos?'bib':'pos'); renderBForm(); }));
+
 /* ---------- Init ---------- */
 (function init(){
   applyStatic();
   const lg=store.get('leadGap',null) ?? (store.get('lead',null)||{}).gap; if(lg) $('lGap').value=lg;
   const bi=store.get('boulderInputs',null);
-  if(bi){ $('bPreset').value=(presets[bi.preset]||bi.preset==='c')?bi.preset:'c'; $('bN').value=bi.n; $('bRot').value=bi.rot; $('bChange').value=bi.change;
-    $('bRestRot').checked=bi.p!==1; $('bAth').value=posStr(bi.a); }
+  if(bi) bSetInputs(bi);
   setFormat(bState.format);
   calcLead();
   // Nur fehlende Ergebnisse berechnen – vorhandene bleiben fix
   { const S=bSettings(); bTIs.forEach(t=>{ if(!t.res) t.res=withSid(computeTI(t, ctxFor(t), S, t.gap, decided(t)), null); }); pruneGhosts(); }
   renderBoulder();
   showTab(store.get('tab','lead'));
+  czRenderAll();
+  // Link aus der Callzone („Im TI-Rechner öffnen“): #cz=<Session-ID> – die ID steht nur im #-Teil und geht an keinen Server
+  const m=/^#cz=([a-z2-9]{8})$/i.exec(location.hash||'');
+  if(m){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+    const sid=m[1].toLowerCase(); if(CZ && CZ.key && CZ.sid===sid) czOpen(); else czOpen(sid); }
+  czPollAll();
 })();
 </script>
 <script>if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>

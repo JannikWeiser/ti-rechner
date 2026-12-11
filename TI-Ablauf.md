@@ -89,6 +89,7 @@ Das ist ein TI. Das Ergebnis wird auf den letzten kontrollierten Griff vor dem V
 - Erholungszeit = `min(Griffe, 20)` Minuten
 - Frühester Neustart = Uhrzeit des Sturzes + Erholungszeit
 - Einsetzen nach ca. `⌈Erholungszeit / Starttakt⌉` nachfolgenden Athleten
+- Mit Verbindung zum Callzone-Management: Starttakt = dort gemessener Durchschnitt pro Athlet der Route
 
 ---
 
@@ -209,3 +210,5 @@ Der Judge Guide (§5.2) erwähnt als Alternative, den ganzen Kurs zu stoppen.
 | Lead-Quali mit 2 Routen | Kein Einfluss auf die Berechnung. Mindestens 50 min zwischen dem Ende des Neustarts an Route 1 und Route 2 (Anhang A §4.4) |
 | Ende der Startliste | Slot früher, sobald der TI-Boulder nach dem letzten Athleten frei ist; mindestens 1 Intervall Pause, keine Lücke an B1 |
 | World Series (Finals) | Wiedereinstieg immer nach Ende der laufenden Rotation, als einziger Athlet |
+| Lead: Takt bei Verbindung zur Callzone | Statt des eingestellten Starttakts gilt der dort gemessene Durchschnitt (Median) pro Athlet der Route; er wird beim Speichern des TI festgehalten |
+| Gelöschter TI, dessen Lücke noch zählt | Wird an die Callzone als „TI: kein Athlet“ gesendet |

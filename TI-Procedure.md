@@ -89,6 +89,7 @@ This is a TI. The result is set to the last controlled hold before the advantage
 - Recovery period = `min(holds, 20)` minutes
 - Earliest restart = time of the fall + recovery period
 - Insert after approx. `⌈recovery period / start interval⌉` following athletes
+- When connected to Callzone Management: start interval = average per athlete measured there for the route
 
 ---
 
@@ -209,3 +210,5 @@ The Judge Guide (§5.2) mentions stopping the whole course as an alternative.
 | Lead qualification with 2 routes | No effect on the calculation. At least 50 min between the end of the restart on route 1 and route 2 (Annex A §4.4) |
 | End of the start list | Earlier slot as soon as the TI boulder is free after the last athlete; at least 1 rotation of rest, no gap at B1 |
 | World Series (Finals) | Return always after the end of the current rotation, as the only athlete |
+| Lead: pace when connected to the Callzone | Instead of the set start interval, the average (median) per athlete measured there for the route applies; it is kept when the TI is saved |
+| Deleted TI whose gap still counts | Sent to the Callzone as “TI: no athlete” |

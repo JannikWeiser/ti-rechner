@@ -28,6 +28,7 @@ Dazu gehört [TI-Ablauf.md](TI-Ablauf.md): eine Doku, wie ein TI abläuft und wa
 | `impressum.html`, `datenschutz.html` | Rechtliche Seiten, im Footer verlinkt |
 | `kurzanleitung.pdf`, `quick-guide.pdf` (+ `.jpg`) | Einseitige Kurzanleitung DE/EN, im Footer verlinkt und offline im Cache. Quelle sind die lokalen Word-Dateien „TI-Rechner Kurzanleitung.docx“ / „TI Calculator Quick Guide.docx“ (gitignored); nach Änderungen mit LibreOffice neu als PDF exportieren. Muss **eine Seite** bleiben (die Tabelle bricht nicht um, sonst rutscht alles auf Seite 2). Abschnitt „Uhrzeiten eingeben“ beschreibt das Auswahlfenster (07.12.2026) |
 | `manifest.webmanifest`, `manifest-en.webmanifest`, `sw.js`, `icons/` | PWA: App auf dem Homescreen (Name DE/EN) und offline nutzbar |
+| `PLAN-Callzone-Verbindung.md` | Plan und Entscheidungen zur optionalen Verbindung mit dem Callzone-Management |
 | `Grundlagen Regelwerk/` | Quell-PDFs, nur lokal |
 
 ## Quellen (in `Grundlagen Regelwerk/`)
@@ -109,6 +110,19 @@ k = max( p·(N−B) + p ,  2 + p·(B−1) )    p = 2 (Kletter- und Pause-Interva
 - **Hier wird nichts berechnet, die App zeigt nur einen Hinweis:** Wiedereinstieg **immer nach Ende der laufenden Rotation**, als einziger Athlet, die Gruppe wartet. Gutschrift ca. Restzeit bei Versuchsbeginn.
 - In diesem Format sind die Eingaben (Vorlage, Anzahl Boulder, Intervall, „Wo war der TI?“) und die Grafik ausgeblendet.
 
+## Verbindung zum Callzone-Management (optional, 11.12.2026)
+
+Wunsch des Projektinhabers: Zusatzfunktion „wie ein Benutzerkonto“, möglichst ohne Design-Änderung. **Beide Tools funktionieren weiter eigenständig.** Ohne Verbindung macht der Rechner keine einzige Anfrage an fremde Server. Details und Gründe: [PLAN-Callzone-Verbindung.md](PLAN-Callzone-Verbindung.md). Gegenstück im Repo `JannikWeiser/callzonemanagement`: `rechner.js`, `lead-tempo.js` (ARCHITECTURE.md 6.60).
+
+- **Einstieg:** Fußzeilen-Link „Callzone-Management verbinden“ → Fenster `czDlg`: Session-Link oder 8-stellige ID + Host-Passwort → `POST /api/session/<id>/login` liefert `hostKey` (Bearer). **Das Passwort wird nicht gespeichert.** Danach je eine Lead- und Boulder-Runde wählen. Der Host-Bereich der Callzone zeigt den Link `https://ti.comptools.cloud/#cz=<id>` mit QR-Code; der Rechner öffnet dann das Fenster vorausgefüllt und entfernt den `#`-Teil. „Trennen“ löscht `ti.cz`/`ti.czCtx`, die TIs bleiben.
+- **Server:** `https://callzone-management.onrender.com` (Render, US). CSP `connect-src` erlaubt nur diese Adresse. Zum Testen `ti.czBase` in localStorage auf einen lokalen Server setzen (CSP der Testkopie anpassen).
+- **Mehrere Geräte (Entscheidung 5):** Der Stand einer Runde (Boulder: TIs, Geister, sid/next, Rundeneinstellungen, Format; Lead: TIs, next, Starttakt) liegt als Blob mit Version auf dem Server. Jede Änderung ist eine **Operation** (`lRun`/`bRun`, TIs per `uid` gefunden), die nach `czCommit` hochgeladen wird. Bei 409 (anderes Gerät war schneller) übernimmt der Rechner den fremden Stand und **wiederholt seine Operationen** darauf (`czRebase`, `czReplaying` unterdrückt Warnungen). Gibt es lokale Änderungen ohne Operationen (erste Verbindung, Neuladen) und einen anderen Stand auf dem Server, fragt `czAskDlg`: „TIs aus der Callzone übernehmen“ / „TIs dieses Geräts verwenden“. Abfrage alle 5 s, nur bei sichtbarer Seite. Auswahl, Entwurf und Countdown-Verschiebung bleiben lokal. Runde wechseln = leerer Stand der neuen Runde.
+- **Namen (Entscheidung 3, „Alles ergänzen“):** Startliste je Block (Boulder: Kurs A/B, Lead: je Route). `tiName()` hängt den Nachnamen an („Bib 201 CURIE“). Im Fenster zeigt `bWho`/`lWho` „Pos 7 = #207 PARKS Rosa“ und Warnungen (Bib steht auf anderer Position, nicht in der Startliste). Startnummer ↔ Startposition werden gegenseitig ergänzt (`czFill`); **selbst getippte Werte werden nie überschrieben** (`czAuto`). Lead braucht die Route, um den Block zu finden (bei einer Route nicht). „Athleten in der Startliste“ wird einmal aus der Startliste gesetzt, nur wenn leer und noch kein TI existiert.
+- **„An Callzone senden“ (Entscheidung 1):** Nur per Button in der Übersichtskarte; Statuszeile „Callzone ✓ aktuell“ / „n Änderungen nicht gesendet“ (Vergleich der kanonischen Einträge mit `rin` vom Server – Schlüsselreihenfolge muss zu `canonEntry()` im Server passen). Senden ersetzt alle offenen TI-Rechner-Einträge der Runde (alles oder nichts, Fehler je TI auf Deutsch/Englisch). Boulder: `before` = `{pos: vorPos}` | `{end:true}` | `{reuse: ext}`; World Series sendet nichts. Lead: „vor Startposition pos+⌈Erholung/Takt⌉+1“.
+- **Gelöschter TI mit Lücke (Entscheidung 2):** Geist, dessen Lücke noch zählt → Eintrag „TI: kein Athlet“ (`gapOnly`, ext `uid.sid`).
+- **Lead-Takt (Entscheidung 4):** Die Callzone misst den Median der Abstände zwischen Starts je Route (Lücken < 20 s oder > 30 min ignoriert, mind. 2 Abstände). Gibt es einen Messwert, ersetzt er den Starttakt („Takt Ø 4:30 min pro Athlet (gemessen)“) und wird **beim Speichern im TI festgehalten** (`ti.tempo`), damit das Ergebnis fix bleibt.
+- Geprüft (11.12.2026) mit lokalem Callzone-Server und zwei Browsern: Verbinden, Namen/Ergänzen, gleichzeitiges Anlegen auf zwei Geräten (beide TIs bleiben, Nummern eindeutig), Löschen mit Geist, Senden Boulder/Lead/2 Kurse, Konfliktfrage, World Series, Englisch, Trennen – fehlerfrei.
+
 ## Geklärte Regelauslegungen (vom Projektinhaber entschieden)
 
 | Frage | Entscheidung |
@@ -175,15 +189,15 @@ k = max( p·(N−B) + p ,  2 + p·(B−1) )    p = 2 (Kletter- und Pause-Interva
 - **localStorage wird beim Laden geprüft:** Alle TI-Felder werden validiert. Gespeicherte Boulder-Ergebnisse werden **übernommen, nicht neu berechnet** (sonst wären die fixen Slots nach einem Neuladen anders), aber nur, wenn sie strukturell gültig sind. Fehlende Ergebnisse werden einzeln berechnet, nie per `recomputeAll`.
 - Lead-Countdowns vom Vortag laufen nicht weiter (`cdDay`), weil die Zeiten als Sekunden seit Mitternacht gespeichert sind.
 - **Ausgabe escapen:** Alle Texte aus Speicher oder Eingaben gehen durch `esc()`, bevor sie in `innerHTML` landen (Hinweise, Chips, Countdown-Labels).
-- **CSP** per Meta-Tag in allen drei Seiten: nur eigene Quellen, keine externen Skripte, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. Dazu `referrer: no-referrer`.
+- **CSP** per Meta-Tag in allen drei Seiten: nur eigene Quellen (in `index.html` zusätzlich `connect-src` für den Callzone-Server), keine externen Skripte, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. Dazu `referrer: no-referrer`.
 - `b1Start` läuft ohne feste Obergrenze und endet nach spätestens P + (Anzahl Lücken) Schritten. Früher brach die Schleife nach 5000 Schritten ab und lieferte falsch 0.
 - **Takt:** Der 500-ms-Takt aktualisiert nur den sichtbaren Reiter und pausiert bei verstecktem Browser-Tab. Eingaben aktualisieren die Anzeige **immer sofort** (`tickLead()`/`bTick()` direkt, ohne Sichtbarkeitsprüfung).
-- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v31`.
+- **Service Worker:** network first mit **3 s Zeitlimit**. Bei schlechtem Hallen-WLAN kommt dann die gespeicherte Version. Gespeichert werden nur eigene, vollständige Antworten (`res.type === 'basic'`). Cache-Name derzeit `ti-rechner-v32`. Anfragen an fremde Adressen (Callzone) gehen am Service Worker vorbei.
 
 ## Impressum / Datenschutz
 
 - Daten wie in den anderen Projekten (EYCH-Plakatgenerator): Jannik Weiser, Ilsungstraße 15b, 86161 Augsburg, info@comptools.cloud. Rechtsgrundlagen: § 5 DDG und § 18 Abs. 2 MStV.
-- Datenschutz nach dem Aufbau von comptools.cloud: Hosting über GitHub Pages (mit Hinweis auf USA-Übermittlung und EU-US Data Privacy Framework, Art. 45 DSGVO), keine Cookies und kein Tracking, localStorage nur lokal auf dem Gerät, Offline-Cache des Service Workers ohne personenbezogene Daten; beide Speicherungen nach § 25 Abs. 2 Nr. 2 TDDDG ohne Einwilligung. „Stand: Oktober 2026“. Keine externen Schriften/Skripte (nur Systemschrift).
+- Datenschutz nach dem Aufbau von comptools.cloud: Hosting über GitHub Pages (mit Hinweis auf USA-Übermittlung und EU-US Data Privacy Framework, Art. 45 DSGVO), keine Cookies und kein Tracking, localStorage nur lokal auf dem Gerät, Abschnitt 5 zur optionalen Callzone-Verbindung (Render, USA; Wortlaut wie im Callzone-Impressum), Offline-Cache des Service Workers ohne personenbezogene Daten; beide Speicherungen nach § 25 Abs. 2 Nr. 2 TDDDG ohne Einwilligung. „Stand: Dezember 2026“. Keine externen Schriften/Skripte (nur Systemschrift).
 
 ## Arbeitsweise
 
@@ -201,5 +215,5 @@ k = max( p·(N−B) + p ,  2 + p·(B−1) )    p = 2 (Kletter- und Pause-Interva
 | 4 | Einsprüche wie TI behandeln | **Abgelehnt**, bleibt so (rechnerisch identisch) |
 | 5 | Offline-Nutzung als App (PWA) | **Umgesetzt** |
 | 6 | Live-Countdown für Boulder | **Umgesetzt**, ohne Ton und Vibration |
-| 7 | Verbindung zu Callzone-Management / Lead-Uhr | Eventuell später |
+| 7 | Verbindung zu Callzone-Management / Lead-Uhr | **Umgesetzt** (optional, siehe „Verbindung zum Callzone-Management“) |
 | 8 | TI-Protokoll | **Abgelehnt** |
